@@ -1,0 +1,232 @@
+from __future__ import annotations
+
+from typing import Any, Optional
+from pydantic import BaseModel, Field, field_validator
+
+
+APPLICATION_STATUSES = [
+    "Draft",
+    "Preparing",
+    "Ready to Apply",
+    "Redirected to Official Portal",
+    "Submitted — Student Reported",
+    "Submitted — Officially Confirmed",
+    "Under Review",
+    "Approved",
+    "Rejected",
+    "Additional Information Required",
+]
+
+STUDENT_REPORTABLE_STATUSES = [
+    "Draft",
+    "Preparing",
+    "Ready to Apply",
+    "Redirected to Official Portal",
+    "Submitted — Student Reported",
+    "Under Review",
+    "Approved",
+    "Rejected",
+    "Additional Information Required",
+]
+
+
+class RegisterRequest(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=200)
+    email: str = Field(..., min_length=5, max_length=255)
+    phone: Optional[str] = Field(default=None, max_length=30)
+    password: str = Field(..., min_length=8, max_length=128)
+    role: Optional[str] = Field(default="student")  # Public registration always creates student accounts
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        val = v.strip().lower()
+        if "@" not in val or "." not in val.split("@")[-1]:
+            raise ValueError("Please provide a valid email address.")
+        return val
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower()
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower()
+
+
+class ResetPasswordRequest(BaseModel):
+    email: str
+    otp: str = Field(..., min_length=6, max_length=6)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower()
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+
+class UserSettingsUpdate(BaseModel):
+    full_name: Optional[str] = Field(default=None, min_length=2, max_length=200)
+    phone: Optional[str] = Field(default=None, max_length=30)
+    email_notifications_enabled: Optional[bool] = None
+    deadline_reminders_enabled: Optional[bool] = None
+
+
+class StudentProfileUpdate(BaseModel):
+    full_name: Optional[str] = Field(default=None, max_length=200)
+    date_of_birth: Optional[str] = Field(default=None, max_length=20)
+    gender: Optional[str] = Field(default=None, max_length=40)
+    contact_email: Optional[str] = Field(default=None, max_length=255)
+    phone: Optional[str] = Field(default=None, max_length=30)
+    state: Optional[str] = Field(default=None, max_length=100)
+    district: Optional[str] = Field(default=None, max_length=100)
+    address: Optional[str] = None
+
+    education_level: Optional[str] = Field(default=None, max_length=80)
+    course: Optional[str] = Field(default=None, max_length=160)
+    institution: Optional[str] = Field(default=None, max_length=255)
+    academic_year: Optional[str] = Field(default=None, max_length=40)
+    previous_exam: Optional[str] = Field(default=None, max_length=160)
+    marks_percentage: Optional[float] = Field(default=None, ge=0, le=100)
+    cgpa: Optional[float] = Field(default=None, ge=0, le=10)
+
+    family_income_annual: Optional[int] = Field(default=None, ge=0)
+    family_income_range: Optional[str] = Field(default=None, max_length=80)
+    category: Optional[str] = Field(default=None, max_length=60)
+    domicile_state: Optional[str] = Field(default=None, max_length=100)
+    minority_status: Optional[str] = Field(default=None, max_length=60)
+    first_generation_learner: Optional[bool] = None
+
+    disability_status: Optional[bool] = None
+    disability_percentage: Optional[float] = Field(default=None, ge=0, le=100)
+    bank_account_holder: Optional[str] = Field(default=None, max_length=200)
+    bank_name: Optional[str] = Field(default=None, max_length=160)
+    bank_account_last4: Optional[str] = Field(default=None, max_length=10)
+    bank_ifsc: Optional[str] = Field(default=None, max_length=20)
+    extra_notes: Optional[str] = None
+
+    draft_step: Optional[int] = Field(default=None, ge=1, le=5)
+    is_submitted: Optional[bool] = None
+
+
+class EligibilityRuleIn(BaseModel):
+    field_name: str = Field(..., min_length=1, max_length=80)
+    operator: str = Field(..., pattern="^(lte|gte|eq|not_eq|in|exists|contains)$")
+    value: Any
+    label: str = Field(..., min_length=2, max_length=200)
+    description: Optional[str] = None
+    is_mandatory: bool = True
+    verification_required: bool = False
+    sort_order: int = 0
+
+
+class RequiredDocumentIn(BaseModel):
+    document_type: str = Field(..., min_length=1, max_length=80)
+    label: str = Field(..., min_length=2, max_length=200)
+    description: Optional[str] = None
+    is_mandatory: bool = True
+    max_size_mb: int = Field(default=5, ge=1, le=20)
+    accepted_formats: str = Field(default="PDF, JPG, PNG", max_length=120)
+
+
+class ScholarshipIn(BaseModel):
+    name: str = Field(..., min_length=3, max_length=255)
+    provider: str = Field(..., min_length=2, max_length=255)
+    category: str = Field(..., min_length=2, max_length=100)
+    state: str = Field(default="All India", max_length=100)
+    education_level: str = Field(..., min_length=2, max_length=100)
+    description: str = Field(..., min_length=10)
+    benefits: Optional[str] = None
+    award_amount_display: str = Field(..., min_length=2, max_length=160)
+    award_amount_numeric: Optional[int] = Field(default=None, ge=0)
+    application_start_date: Optional[str] = None
+    application_end_date: Optional[str] = None
+    official_url: str = Field(..., min_length=8, max_length=500)
+    official_tracking_url: Optional[str] = None
+    source_name: str = Field(default="Official Portal", max_length=200)
+    application_instructions: Optional[str] = None
+    specific_fields_schema: Optional[list[dict[str, Any]]] = None
+    status: str = Field(default="published", pattern="^(draft|published|archived)$")
+    verification_status: str = Field(default="needs_review", pattern="^(verified|needs_review|unverified)$")
+    last_verified_at: Optional[str] = None
+    eligibility_rules: list[EligibilityRuleIn] = []
+    required_documents: list[RequiredDocumentIn] = []
+
+    @field_validator("official_url")
+    @classmethod
+    def check_url(cls, v: str) -> str:
+        val = v.strip()
+        if not (val.startswith("https://") or val.startswith("http://")):
+            raise ValueError("Official URL must start with https:// or http://")
+        return val
+
+
+class EligibilityCheckRequest(BaseModel):
+    scholarship_id: int
+    profile_override: Optional[dict[str, Any]] = None
+
+
+class ApplicationCreateRequest(BaseModel):
+    scholarship_id: int
+    specific_fields: Optional[dict[str, Any]] = None
+    checklist: Optional[dict[str, bool]] = None
+    student_notes: Optional[str] = None
+
+
+class ApplicationUpdateRequest(BaseModel):
+    specific_fields: Optional[dict[str, Any]] = None
+    checklist: Optional[dict[str, bool]] = None
+    student_notes: Optional[str] = None
+    reference_number: Optional[str] = Field(default=None, max_length=120)
+    evidence_document_id: Optional[int] = None
+    status: Optional[str] = None
+
+
+class ReminderIn(BaseModel):
+    title: str = Field(..., min_length=2, max_length=200)
+    description: Optional[str] = None
+    event_date: str = Field(..., min_length=10, max_length=20)
+    event_type: str = Field(default="reminder", pattern="^(reminder|milestone)$")
+    scholarship_id: Optional[int] = None
+    preference: str = Field(default="in_app", pattern="^(in_app|email_and_in_app)$")
+    is_completed: Optional[bool] = None
+
+
+class NotificationCreateIn(BaseModel):
+    title: str = Field(..., min_length=2, max_length=200)
+    message: str = Field(..., min_length=5)
+    kind: str = Field(default="platform", pattern="^(deadline|document|profile|application|recommendation|platform)$")
+    user_id: Optional[int] = None
+    action_url: Optional[str] = Field(default=None, max_length=255)
+    is_published: bool = True
+
+
+class AssistantQueryIn(BaseModel):
+    question: str = Field(..., min_length=2, max_length=1200)
+    scholarship_id: Optional[int] = None
+
+
+class ApiKeyCreateIn(BaseModel):
+    name: str = Field(..., min_length=2, max_length=140)
+    scopes: list[str] = ["scholarships:read", "eligibility:check"]
+
+
+class AdminUserUpdateIn(BaseModel):
+    is_active: Optional[bool] = None
+    role: Optional[str] = Field(default=None, pattern="^(student|admin|developer)$")

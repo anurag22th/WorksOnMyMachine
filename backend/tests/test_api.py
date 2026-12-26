@@ -1,0 +1,261 @@
+from __future__ import annotations
+
+import os
+import tempfile
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+# Use an isolated temporary database & upload dir for tests
+_tmp_dir = tempfile.TemporaryDirectory()
+os.environ["DATABASE_URL"] = f"sqlite:///{Path(_tmp_dir.name, 'test.db').as_posix()}"
+os.environ["UPLOAD_DIR"] = str(Path(_tmp_dir.name, "uploads"))
+os.environ["APP_ENV"] = "development"
+os.environ["SECRET_KEY"] = "test-secret-key-for-scholarone-suite"
+
+from backend.main import app  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as c:
+        yield c
+
+
+def _login(client: TestClient, email: str, password: str) -> dict:
+    r = client.post("/api/auth/login", json={"email": email, "password": password})
+    assert r.status_code == 200, r.text
+    token = r.json()["token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_health(client: TestClient):
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    assert r.json()["status"] == "ok"
+    assert r.json()["database"] == "connected"
+
+
+def test_auth_register_login_logout_reset(client: TestClient):
+    # Register
+    r = client.post("/api/auth/register", json={
+        "full_name": "Test Student",
+        "email": "newstudent@example.com",
+        "phone": "+91-9000000000",
+        "password": "Password@123",
+        "role": "admin",  # Should be ignored and forced to student!
+    })
+    assert r.status_code == 201, r.text
+    data = r.json()
+    assert data["user"]["role"] == "student"
+    token = data["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Duplicate register fails
+    dup = client.post("/api/auth/register", json={
+        "full_name": "Dup",
+        "email": "newstudent@example.com",
+        "password": "Password@123",
+    })
+    assert dup.status_code == 409
+
+    # Invalid login fails
+    bad = client.post("/api/auth/login", json={"email": "newstudent@example.com", "password": "wrong"})
+    assert bad.status_code == 401
+
+    # Me works
+    me = client.get("/api/auth/me", headers=headers)
+    assert me.status_code == 200
+    assert me.json()["user"]["email"] == "newstudent@example.com"
+
+    # Forgot + Reset password
+    fp = client.post("/api/auth/forgot-password", json={"email": "newstudent@example.com"})
+    assert fp.status_code == 200
+    dev_otp = fp.json().get("dev_otp")
+    assert dev_otp and len(dev_otp) == 6
+
+    rp = client.post("/api/auth/reset-password", json={
+        "email": "newstudent@example.com",
+        "otp": dev_otp,
+        "new_password": "NewPassword@456",
+    })
+    assert rp.status_code == 200, rp.text
+
+    # Old session revoked after reset
+    assert client.get("/api/auth/me", headers=headers).status_code == 401
+
+    # Login with new password
+    new_headers = _login(client, "newstudent@example.com", "NewPassword@456")
+    # Logout revokes session
+    assert client.post("/api/auth/logout", headers=new_headers).status_code == 200
+    assert client.get("/api/auth/me", headers=new_headers).status_code == 401
+
+
+def test_scholarships_profile_eligibility_vault_application(client: TestClient):
+    headers = _login(client, "student@scholarone.demo", "Student@123")
+
+    # Public scholarships list & filter
+    sch_resp = client.get("/api/scholarships")
+    assert sch_resp.status_code == 200
+    items = sch_resp.json()["items"]
+    assert len(items) >= 5
+    csss = next(x for x in items if "Central Sector" in x["name"])
+
+    # Search filter
+    filtered = client.get("/api/scholarships", params={"q": "INSPIRE"})
+    assert filtered.status_code == 200
+    assert any("INSPIRE" in x["name"] for x in filtered.json()["items"])
+
+    # Bookmark save/unsave
+    assert client.post(f"/api/scholarships/{csss['id']}/save", headers=headers).status_code == 200
+    saved = client.get("/api/scholarships/saved/list", headers=headers)
+    assert any(x["id"] == csss["id"] for x in saved.json()["items"])
+
+    # Rule-based eligibility check
+    elig = client.post("/api/eligibility/check", json={"scholarship_id": csss["id"]}, headers=headers)
+    assert elig.status_code == 200
+    assert elig.json()["status"] in ("Eligible", "Possibly Eligible", "Not Eligible", "Insufficient Information")
+    assert elig.json()["decision_engine"] == "rule_based_v1"
+
+    # Upload document (valid PDF magic header)
+    pdf_bytes = b"%PDF-1.4\n%test\n%%EOF"
+    up = client.post(
+        "/api/documents/upload",
+        headers=headers,
+        data={"category": "marksheet", "title": "Class 12 Marksheet", "expiry_date": "2028-12-31"},
+        files={"file": ("marksheet.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert up.status_code == 201, up.text
+    doc_id = up.json()["id"]
+
+    # Reject fake PDF
+    bad_up = client.post(
+        "/api/documents/upload",
+        headers=headers,
+        data={"category": "marksheet", "title": "Bad File"},
+        files={"file": ("bad.pdf", b"not-a-pdf", "application/pdf")},
+    )
+    assert bad_up.status_code == 400
+
+    # Download private doc as owner
+    dl = client.get(f"/api/documents/{doc_id}/file", headers=headers)
+    assert dl.status_code == 200
+    assert dl.content.startswith(b"%PDF")
+
+    # Another user cannot access private doc
+    admin_headers = _login(client, "admin@scholarone.demo", "Admin@1234")
+    assert client.get(f"/api/documents/{doc_id}/file", headers=admin_headers).status_code == 403
+
+    # Application creation & honest status control
+    app_r = client.post("/api/applications", json={"scholarship_id": csss["id"]}, headers=headers)
+    assert app_r.status_code == 201, app_r.text
+    app_id = app_r.json()["id"]
+
+    # Student cannot spoof "Submitted — Officially Confirmed"
+    spoof = client.put(
+        f"/api/applications/{app_id}",
+        json={"status": "Submitted — Officially Confirmed"},
+        headers=headers,
+    )
+    assert spoof.status_code == 403
+
+    # Student can mark Student Reported
+    ok_upd = client.put(
+        f"/api/applications/{app_id}",
+        json={"status": "Submitted — Student Reported", "reference_number": "NSP-REF-123"},
+        headers=headers,
+    )
+    assert ok_upd.status_code == 200
+    assert ok_upd.json()["is_officially_verified"] is False
+    assert ok_upd.json()["reference_number"] == "NSP-REF-123"
+
+    # Dashboard returns real counts
+    dash = client.get("/api/students/me/dashboard", headers=headers)
+    assert dash.status_code == 200
+    assert dash.json()["counts"]["documents_uploaded"] >= 1
+    assert dash.json()["counts"]["applications_total"] >= 1
+
+    # Calendar reminder CRUD & ICS export
+    rem = client.post(
+        "/api/calendar/reminders",
+        json={"title": "Check NSP OTP", "event_date": "2027-01-10", "event_type": "reminder"},
+        headers=headers,
+    )
+    assert rem.status_code == 201
+    ics = client.get("/api/calendar/export.ics", headers=headers)
+    assert ics.status_code == 200
+    assert "BEGIN:VCALENDAR" in ics.text
+
+    # AI Assistant local grounded fallback
+    ai = client.post(
+        "/api/assistant/ask",
+        json={"question": "What documents do I need for Central Sector Scholarship?"},
+        headers=headers,
+    )
+    assert ai.status_code == 200
+    assert ai.json()["mode"] == "local_grounded"
+    assert len(ai.json()["sources"]) >= 1
+
+    # Cleanup doc
+    assert client.delete(f"/api/documents/{doc_id}", headers=headers).status_code == 200
+
+
+def test_rbac_admin_and_developer(client: TestClient):
+    student_headers = _login(client, "student@scholarone.demo", "Student@123")
+    admin_headers = _login(client, "admin@scholarone.demo", "Admin@1234")
+    dev_headers = _login(client, "developer@scholarone.demo", "Dev@12345")
+
+    # Student blocked from admin endpoints
+    assert client.get("/api/admin/dashboard", headers=student_headers).status_code == 403
+    assert client.get("/api/developer/keys", headers=student_headers).status_code == 403
+
+    # Admin dashboard works
+    ad = client.get("/api/admin/dashboard", headers=admin_headers)
+    assert ad.status_code == 200
+    assert ad.json()["stats"]["active_scholarships"] >= 5
+
+    # Admin can create, update, archive scholarship
+    new_sch = client.post("/api/admin/scholarships", headers=admin_headers, json={
+        "name": "QA Test Scholarship Scheme",
+        "provider": "Test Foundation",
+        "category": "Merit-Based",
+        "state": "All India",
+        "education_level": "Undergraduate",
+        "description": "Scholarship created by automated test suite to verify CRUD.",
+        "award_amount_display": "₹10,000 / year",
+        "application_end_date": "2027-06-30",
+        "official_url": "https://scholarships.gov.in/",
+        "status": "draft",
+        "verification_status": "needs_review",
+        "eligibility_rules": [
+            {"field_name": "marks_percentage", "operator": "gte", "value": 75, "label": "Minimum 75% marks", "is_mandatory": True}
+        ],
+        "required_documents": [
+            {"document_type": "marksheet", "label": "Latest Marksheet", "is_mandatory": True}
+        ],
+    })
+    assert new_sch.status_code == 201, new_sch.text
+    sid = new_sch.json()["id"]
+    assert client.patch(f"/api/admin/scholarships/{sid}/status", params={"new_status": "published"}, headers=admin_headers).status_code == 200
+    assert client.patch(f"/api/admin/scholarships/{sid}/status", params={"new_status": "archived"}, headers=admin_headers).status_code == 200
+
+    # Developer API key lifecycle + sandbox adapters
+    dev_ov = client.get("/api/developer/overview")
+    assert dev_ov.status_code == 200
+    sb = client.get("/api/developer/sandbox/nsp")
+    assert sb.status_code == 200
+    assert sb.json()["is_sandbox"] is True
+
+    k = client.post("/api/developer/keys", headers=dev_headers, json={"name": "Integration Test Key"})
+    assert k.status_code == 201
+    raw_key = k.json()["api_key"]
+    key_id = k.json()["id"]
+
+    # X-API-Key authentication works on eligibility endpoint
+    ek = client.post("/api/eligibility/check", json={"scholarship_id": 1}, headers={"X-API-Key": raw_key})
+    assert ek.status_code == 200
+
+    # Revoke key
+    assert client.delete(f"/api/developer/keys/{key_id}", headers=dev_headers).status_code == 200
+    assert client.post("/api/eligibility/check", json={"scholarship_id": 1}, headers={"X-API-Key": raw_key}).status_code == 401

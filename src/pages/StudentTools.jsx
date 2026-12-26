@@ -1,0 +1,464 @@
+import React, { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  ArrowRight, Award, Bell, CalendarDays, Check, CheckCheck, Download,
+  ExternalLink, Plus, Send, Sparkles, Target, Trash2,
+} from 'lucide-react'
+import { WorkspaceShell } from '../components/Layout'
+import {
+  EmptyState, ErrorState, LoadingState, MetricCard, formatDate,
+} from '../components/UI'
+import { apiRequest, downloadProtectedFile } from '../api/client'
+import { useToast } from '../context/ToastContext'
+
+export function NotificationsPage() {
+  const { notify } = useToast()
+  const [data, setData] = useState({ items: [], unread_count: 0 })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const load = async () => {
+    setLoading(true)
+    setError('')
+    try {
+      setData(await apiRequest('/api/notifications'))
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { load() }, [])
+
+  const markRead = async (id) => {
+    try {
+      await apiRequest(`/api/notifications/${id}/read`, { method: 'POST' })
+      load()
+    } catch (e) {
+      notify(e.message, 'error')
+    }
+  }
+
+  const markAllRead = async () => {
+    try {
+      await apiRequest('/api/notifications/read-all', { method: 'POST' })
+      notify('All notifications marked as read.')
+      load()
+    } catch (e) {
+      notify(e.message, 'error')
+    }
+  }
+
+  const remove = async (id) => {
+    try {
+      await apiRequest(`/api/notifications/${id}`, { method: 'DELETE' })
+      notify('Notification deleted.')
+      load()
+    } catch (e) {
+      notify(e.message, 'error')
+    }
+  }
+
+  return (
+    <WorkspaceShell
+      type="student"
+      eyebrow="UPDATES & ALERTS"
+      title="Notifications"
+      subtitle={`${data.unread_count} unread notification(s)`}
+      actions={data.unread_count > 0 && (
+        <button className="btn btn-outline btn-small" onClick={markAllRead}>
+          <CheckCheck size={15} /> Mark all as read
+        </button>
+      )}
+    >
+      {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={load} /> : data.items.length === 0 ? (
+        <div className="panel">
+          <EmptyState icon={Bell} title="No notifications" text="You’re all caught up on deadlines and platform updates." />
+        </div>
+      ) : (
+        <div className="panel">
+          {data.items.map((n) => (
+            <div className={`notification-row ${n.is_read ? 'is-read' : ''}`} key={n.id}>
+              <span className={`notification-dot ${n.is_read ? 'read' : ''}`} />
+              <div style={{ flex: 1 }}>
+                <b>{n.title}</b>
+                <p>{n.message}</p>
+                <small>{n.kind} · {n.created_at ? formatDate(n.created_at) : ''}</small>
+                {n.action_url && (
+                  <div style={{ marginTop: 6 }}>
+                    <Link className="text-link" to={n.action_url} onClick={() => !n.is_read && markRead(n.id)}>
+                      Open related page <ArrowRight size={13} />
+                    </Link>
+                  </div>
+                )}
+              </div>
+              <div className="row-actions">
+                {!n.is_read && (
+                  <button className="btn btn-outline btn-small" onClick={() => markRead(n.id)}>Mark read</button>
+                )}
+                <button className="icon-button danger-icon" onClick={() => remove(n.id)} title="Delete notification">
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </WorkspaceShell>
+  )
+}
+
+export function CalendarPage() {
+  const { notify } = useToast()
+  const [events, setEvents] = useState([])
+  const [gcal, setGcal] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [currentDate, setCurrentDate] = useState(() => new Date(2027, 0, 1))
+
+  const load = async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const res = await apiRequest('/api/calendar/events')
+      setEvents(res.items || [])
+      setGcal(res.google_calendar)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { load() }, [])
+
+  const deleteReminder = async (reminderId) => {
+    try {
+      await apiRequest(`/api/calendar/reminders/${reminderId}`, { method: 'DELETE' })
+      notify('Reminder removed.')
+      load()
+    } catch (e) {
+      notify(e.message, 'error')
+    }
+  }
+
+  const year = currentDate.getFullYear()
+  const month = currentDate.getMonth()
+  const firstDay = (new Date(year, month, 1).getDay() + 6) % 7 // Mon=0
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const cells = []
+  for (let i = 0; i < firstDay; i++) cells.push(null)
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d)
+
+  const monthLabel = currentDate.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
+  const eventsForDay = (d) => {
+    if (!d) return []
+    const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+    return events.filter((e) => e.event_date === iso)
+  }
+
+  return (
+    <WorkspaceShell
+      type="student"
+      eyebrow="DEADLINES & MILESTONES"
+      title="Deadlines & Calendar"
+      subtitle="Real scholarship deadlines from the database combined with your custom reminders."
+      actions={
+        <div className="btn-row">
+          <button
+            className="btn btn-outline btn-small"
+            onClick={() => downloadProtectedFile('/api/calendar/export.ics', 'scholarone-deadlines.ics').catch((e) => notify(e.message, 'error'))}
+          >
+            <Download size={15} /> Export .ics
+          </button>
+          <Link className="btn btn-primary btn-small" to="/student/reminder"><Plus size={15} /> Add reminder</Link>
+        </div>
+      }
+    >
+      {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={load} /> : (
+        <div className="calendar-layout">
+          <section className="panel calendar-main">
+            <div className="panel-heading">
+              <div><h3>{monthLabel}</h3><p>Click arrows to browse months</p></div>
+              <div className="month-actions">
+                <button onClick={() => setCurrentDate(new Date(year, month - 1, 1))} aria-label="Previous month">‹</button>
+                <button onClick={() => setCurrentDate(new Date(year, month + 1, 1))} aria-label="Next month">›</button>
+              </div>
+            </div>
+            <div className="calendar-grid">
+              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <b key={d}>{d}</b>)}
+              {cells.map((day, idx) => {
+                const dayEvents = eventsForDay(day)
+                return (
+                  <div className={`calendar-date ${dayEvents.length ? 'has-event' : ''} ${!day ? 'empty-cell' : ''}`} key={idx}>
+                    <span>{day || ''}</span>
+                    {dayEvents.slice(0, 2).map((ev) => (
+                      <small key={ev.id} title={ev.title} className={ev.event_type === 'deadline' ? 'ev-deadline' : 'ev-rem'}>
+                        {ev.event_type === 'deadline' ? 'Deadline' : 'Reminder'}
+                      </small>
+                    ))}
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+
+          <div className="calendar-side">
+            {gcal && (
+              <section className="panel">
+                <h3>External Calendar Sync</h3>
+                <p className="muted" style={{ marginTop: 6 }}>{gcal.message}</p>
+                <button
+                  className="btn btn-outline btn-small"
+                  style={{ marginTop: 12 }}
+                  onClick={() => downloadProtectedFile('/api/calendar/export.ics', 'scholarone-deadlines.ics').catch((e) => notify(e.message, 'error'))}
+                >
+                  <Download size={14} /> Download .ics for Google/Apple
+                </button>
+              </section>
+            )}
+            <section className="panel">
+              <div className="panel-heading">
+                <div><h3>Upcoming events ({events.length})</h3><p>Deadlines & personal milestones</p></div>
+              </div>
+              {events.length === 0 ? (
+                <p className="muted">No events scheduled yet.</p>
+              ) : events.slice(0, 10).map((ev) => (
+                <div className="deadline-row" key={ev.id}>
+                  <div className="date-tile">
+                    <b>{ev.event_date.slice(8, 10)}</b>
+                    <small>{new Date(`${ev.event_date}T00:00:00`).toLocaleString('en-IN', { month: 'short' }).toUpperCase()}</small>
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <b>{ev.title}</b>
+                    <small>{ev.event_type} · {formatDate(ev.event_date)}</small>
+                  </div>
+                  {ev.source === 'custom' ? (
+                    <button className="icon-button danger-icon" onClick={() => deleteReminder(ev.reminder_id)} title="Delete reminder">
+                      <Trash2 size={14} />
+                    </button>
+                  ) : (
+                    <Link className="icon-button" to={`/student/scholarships/${ev.scholarship_id}`} title="View scholarship">
+                      <ExternalLink size={14} />
+                    </Link>
+                  )}
+                </div>
+              ))}
+            </section>
+          </div>
+        </div>
+      )}
+    </WorkspaceShell>
+  )
+}
+
+export function ReminderFormPage() {
+  const { notify } = useToast()
+  const nav = useNavigate()
+  const [scholarships, setScholarships] = useState([])
+  const [form, setForm] = useState({
+    title: '',
+    description: '',
+    event_date: '',
+    event_type: 'reminder',
+    scholarship_id: '',
+    preference: 'in_app',
+  })
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    apiRequest('/api/scholarships?page_size=50').then((d) => setScholarships(d.items || [])).catch(() => {})
+  }, [])
+
+  const submit = async (e) => {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      await apiRequest('/api/calendar/reminders', {
+        method: 'POST',
+        body: {
+          ...form,
+          scholarship_id: form.scholarship_id ? Number(form.scholarship_id) : null,
+        },
+      })
+      notify('Reminder added to your calendar.')
+      nav('/student/calendar')
+    } catch (err) {
+      notify(err.message, 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <WorkspaceShell type="student" eyebrow="CALENDAR" title="Add Reminder" subtitle="Create a personal scholarship reminder or preparation milestone.">
+      <form className="panel form-panel" onSubmit={submit}>
+        <label>Title<input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Renew income certificate" /></label>
+        <label>Date<input type="date" required value={form.event_date} onChange={(e) => setForm({ ...form, event_date: e.target.value })} /></label>
+        <label>Type
+          <select value={form.event_type} onChange={(e) => setForm({ ...form, event_type: e.target.value })}>
+            <option value="reminder">Personal Reminder</option>
+            <option value="milestone">Application Milestone</option>
+          </select>
+        </label>
+        <label>Link to scholarship (optional)
+          <select value={form.scholarship_id} onChange={(e) => setForm({ ...form, scholarship_id: e.target.value })}>
+            <option value="">None</option>
+            {scholarships.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </label>
+        <label>Notes (optional)<textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
+        <div className="btn-row">
+          <Link className="btn btn-outline btn-small" to="/student/calendar">Cancel</Link>
+          <button className="btn btn-primary btn-small" disabled={saving}><Check size={15} /> {saving ? 'Saving...' : 'Save reminder'}</button>
+        </div>
+      </form>
+    </WorkspaceShell>
+  )
+}
+
+export function AssistantPage() {
+  const { notify } = useToast()
+  const [status, setStatus] = useState(null)
+  const [messages, setMessages] = useState([])
+  const [question, setQuestion] = useState('')
+  const [sending, setSending] = useState(false)
+
+  useEffect(() => {
+    Promise.all([
+      apiRequest('/api/assistant/status'),
+      apiRequest('/api/assistant/history'),
+    ])
+      .then(([st, hist]) => {
+        setStatus(st)
+        setMessages(hist.items || [])
+      })
+      .catch(() => {})
+  }, [])
+
+  const ask = async (text) => {
+    const q = (text ?? question).trim()
+    if (!q) return
+    setSending(true)
+    setQuestion('')
+    setMessages((prev) => [...prev, { id: `tmp-${Date.now()}`, role: 'user', content: q, sources: [] }])
+    try {
+      const reply = await apiRequest('/api/assistant/ask', { method: 'POST', body: { question: q } })
+      setMessages((prev) => [...prev, reply])
+    } catch (e) {
+      notify(e.message, 'error')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const clear = async () => {
+    await apiRequest('/api/assistant/history', { method: 'DELETE' }).catch(() => {})
+    setMessages([])
+    notify('Conversation cleared.')
+  }
+
+  return (
+    <WorkspaceShell
+      type="student"
+      eyebrow="GROUNDED SCHOLARSHIP ASSISTANT"
+      title="AI Assistant"
+      subtitle="Ask about eligibility rules, required documents, or application steps. Answers are grounded in ScholarOne’s scholarship records — final decisions always use our rule-based engine and official portals."
+      actions={messages.length > 0 && <button className="btn btn-outline btn-small" onClick={clear}>Clear history</button>}
+    >
+      <div className="assistant-layout">
+        {status && (
+          <div className="inline-alert alert-info" style={{ marginBottom: 14 }}>
+            <Sparkles size={15} /> Mode: <b>{status.mode === 'gemini_grounded' ? 'Gemini (grounded)' : 'Local grounded retrieval'}</b> — {status.note}
+          </div>
+        )}
+        <section className="panel chat-panel">
+          {messages.length === 0 ? (
+            <div className="chat-welcome">
+              <span className="assistant-orb"><Sparkles /></span>
+              <h3>How can I help you understand a scholarship?</h3>
+              <p>Try asking one of the questions below.</p>
+              <div className="suggestion-chips">
+                {[
+                  'What documents do I need for Central Sector Scholarship?',
+                  'Explain my eligibility for INSPIRE Scholarship',
+                  'How do I apply for PM-YASASVI Scholarship?',
+                ].map((q) => (
+                  <button type="button" key={q} onClick={() => ask(q)}>{q}</button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="chat-thread">
+              {messages.map((m) => (
+                <div className={`chat-bubble ${m.role === 'user' ? 'bubble-user' : 'bubble-ai'}`} key={m.id}>
+                  <div className="bubble-text">{m.content}</div>
+                  {m.sources && m.sources.length > 0 && (
+                    <div className="bubble-sources">
+                      <small>Grounded sources:</small>
+                      {m.sources.map((s) => (
+                        <a key={s.scholarship_id} href={s.official_url} target="_blank" rel="noreferrer">
+                          {s.name} ({s.source_name}) <ExternalLink size={11} />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <form className="chat-input" onSubmit={(e) => { e.preventDefault(); ask() }}>
+            <input
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder="Ask about eligibility criteria, required documents, or deadlines..."
+              disabled={sending}
+            />
+            <button className="btn btn-primary btn-small" disabled={sending || !question.trim()}>
+              <Send size={15} /> {sending ? '...' : 'Ask'}
+            </button>
+          </form>
+        </section>
+      </div>
+    </WorkspaceShell>
+  )
+}
+
+export function AchievementsPage() {
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    apiRequest('/api/students/me/achievements')
+      .then(setData)
+      .finally(() => setLoading(false))
+  }, [])
+
+  return (
+    <WorkspaceShell type="student" eyebrow="REAL PROGRESS" title="Achievements" subtitle="Milestones computed directly from your database activity.">
+      {loading || !data ? <LoadingState /> : (
+        <>
+          <div className="metric-grid">
+            <MetricCard icon={Target} label="Profile completion" value={`${data.stats.profile_percent}%`} progress={data.stats.profile_percent} detail="Reusable student profile" />
+            <MetricCard icon={CalendarDays} label="Scholarships saved" value={String(data.stats.saved_scholarships)} detail="Bookmarked opportunities" />
+            <MetricCard icon={Award} label="Documents uploaded" value={String(data.stats.documents_uploaded)} detail="Stored in vault" />
+            <MetricCard icon={Check} label="Milestones completed" value={`${data.stats.milestones_completed} / ${data.stats.milestones_total}`} detail="Live progress" />
+          </div>
+          <div className="panel">
+            <h3>Your journey milestones</h3>
+            {data.milestones.map((m) => (
+              <div className="criteria-row" key={m.title}>
+                <span className={m.completed ? 'criteria-ok' : 'criteria-pending'}>
+                  {m.completed ? <Check size={15} /> : <Target size={15} />}
+                </span>
+                <div><b>{m.title}</b><small>{m.description}</small></div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </WorkspaceShell>
+  )
+}
