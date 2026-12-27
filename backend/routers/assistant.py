@@ -34,10 +34,10 @@ def get_history(user: User = Depends(get_current_user), db: Session = Depends(ge
     rows = (
         db.query(AssistantMessage)
         .filter(AssistantMessage.user_id == user.id)
-        .order_by(AssistantMessage.created_at.asc())
+        .order_by(AssistantMessage.id.desc())
         .limit(60)
         .all()
-    )
+    )[::-1]
     return {
         "items": [
             {
@@ -62,6 +62,14 @@ async def ask_assistant(
     profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first()
     docs = db.query(StudentDocument).filter(StudentDocument.user_id == user.id).all()
 
+    recent = (
+        db.query(AssistantMessage)
+        .filter(AssistantMessage.user_id == user.id)
+        .order_by(AssistantMessage.id.desc())
+        .limit(6)
+        .all()
+    )[::-1]
+
     user_msg = AssistantMessage(user_id=user.id, role="user", content=payload.question.strip(), sources_json="[]", mode="user")
     db.add(user_msg)
 
@@ -71,6 +79,7 @@ async def ask_assistant(
         profile=profile,
         docs=docs,
         scholarship_id=payload.scholarship_id,
+        history=[(m.role, m.content) for m in recent],
     )
 
     ai_msg = AssistantMessage(

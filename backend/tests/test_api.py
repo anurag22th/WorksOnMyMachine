@@ -15,6 +15,9 @@ os.environ["DATABASE_URL"] = f"sqlite:///{Path(_tmp_dir.name, 'test.db').as_posi
 os.environ["UPLOAD_DIR"] = str(Path(_tmp_dir.name, "uploads"))
 os.environ["APP_ENV"] = "development"
 os.environ["SECRET_KEY"] = "test-secret-key-for-scholarone-suite"
+# Never call real external services, even when .env holds credentials
+for _key in ("GEMINI_API_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"):
+    os.environ[_key] = ""
 
 from backend.main import app  # noqa: E402
 
@@ -308,3 +311,32 @@ def test_google_calendar_sync(client: TestClient, monkeypatch, tmp_path):
 
     assert client.delete("/api/calendar/google", headers=headers).status_code == 200
     assert client.post("/api/calendar/google/sync", headers=headers).status_code == 409
+
+
+def test_assistant_model_fallback_and_follow_up(client: TestClient, monkeypatch):
+    from backend.config import settings
+    from backend.services import assistant
+
+    headers = _login(client, "student@scholarone.demo", "Student@123")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(settings, "GEMINI_MODEL", "retired-model")
+    seen = []
+
+    def fake_gemini(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if "retired-model" in request.url.path:
+            return httpx.Response(404, json={})
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "Answer"}]}}]})
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        assistant.httpx, "AsyncClient",
+        lambda **kw: real_client(transport=httpx.MockTransport(fake_gemini), **kw),
+    )
+
+    r = client.post("/api/assistant/ask", headers=headers, json={"question": "Tell me about INSPIRE"}).json()
+    assert (r["mode"], r["content"]) == ("gemini_grounded", "Answer")
+    assert "test-key" not in str(seen[0].url)
+
+    r = client.post("/api/assistant/ask", headers=headers, json={"question": "How to apply?"}).json()
+    assert "INSPIRE" in r["sources"][0]["name"]

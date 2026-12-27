@@ -5,6 +5,7 @@ import {
   ExternalLink, Plus, Send, Sparkles, Target, Trash2,
 } from 'lucide-react'
 import { WorkspaceShell } from '../components/Layout'
+import { FormattedText } from '../components/FormattedText'
 import {
   EmptyState, ErrorState, LoadingState, MetricCard, formatDate,
 } from '../components/UI'
@@ -445,7 +446,7 @@ export function AssistantPage() {
             <div className="chat-thread">
               {messages.map((m) => (
                 <div className={`chat-bubble ${m.role === 'user' ? 'bubble-user' : 'bubble-ai'}`} key={m.id}>
-                  <div className="bubble-text">{m.content}</div>
+                  <div className="bubble-text">{m.role === 'user' ? m.content : <FormattedText text={m.content} />}</div>
                   {m.sources && m.sources.length > 0 && (
                     <div className="bubble-sources">
                       <small>{t('Grounded sources:')}</small>
