@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import base64
 import re
 from typing import Any, Optional
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 APPLICATION_STATUSES = [
@@ -257,9 +258,41 @@ class NotificationCreateIn(BaseModel):
     is_published: bool = True
 
 
+ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024
+ATTACHMENT_SIGNATURES = {
+    "application/pdf": b"%PDF",
+    "image/png": b"\x89PNG",
+    "image/jpeg": b"\xff\xd8\xff",
+    "image/webp": b"RIFF",
+    "text/plain": b"",
+}
+
+
+class AssistantAttachmentIn(BaseModel):
+    name: str = Field(..., min_length=1, max_length=200)
+    mime_type: str
+    data: str = Field(..., max_length=7_000_000)  # base64
+
+    @model_validator(mode="after")
+    def check_content(self):
+        signature = ATTACHMENT_SIGNATURES.get(self.mime_type)
+        if signature is None:
+            raise ValueError("Attach a PDF, JPG, PNG, WEBP or text file.")
+        try:
+            raw = base64.b64decode(self.data, validate=True)
+        except ValueError:
+            raise ValueError("The attached file could not be read.")
+        if not raw or len(raw) > ATTACHMENT_MAX_BYTES:
+            raise ValueError("Each attached file must be between 1 byte and 5 MB.")
+        if not raw.startswith(signature):
+            raise ValueError("The attached file does not match its type.")
+        return self
+
+
 class AssistantQueryIn(BaseModel):
     question: str = Field(..., min_length=2, max_length=1200)
     scholarship_id: Optional[int] = None
+    attachments: list[AssistantAttachmentIn] = Field(default_factory=list, max_length=3)
 
 
 class ApiKeyCreateIn(BaseModel):

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -340,3 +342,12 @@ def test_assistant_model_fallback_and_follow_up(client: TestClient, monkeypatch)
 
     r = client.post("/api/assistant/ask", headers=headers, json={"question": "How to apply?"}).json()
     assert "INSPIRE" in r["sources"][0]["name"]
+
+    note = {"name": "note.txt", "mime_type": "text/plain", "data": base64.b64encode(b"hello").decode()}
+    r = client.post("/api/assistant/ask", headers=headers, json={"question": "Read this", "attachments": [note]})
+    assert r.status_code == 200
+    assert json.loads(seen[-1].content)["contents"][-1]["parts"][1]["inlineData"]["mimeType"] == "text/plain"
+
+    fake_pdf = {**note, "mime_type": "application/pdf"}
+    r = client.post("/api/assistant/ask", headers=headers, json={"question": "Read this", "attachments": [fake_pdf]})
+    assert r.status_code == 422

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight, Award, Bell, CalendarDays, Check, CheckCheck, Download,
-  ExternalLink, Plus, Send, Sparkles, Target, Trash2,
+  ExternalLink, Plus, Send, Sparkles, Target, Trash2, Paperclip, X,
 } from 'lucide-react'
 import { WorkspaceShell } from '../components/Layout'
 import { FormattedText } from '../components/FormattedText'
@@ -371,12 +371,37 @@ export function ReminderFormPage() {
   )
 }
 
+const ATTACHMENT_TYPES = {
+  pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', txt: 'text/plain',
+}
+const MAX_ATTACHMENTS = 3
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
+
+const readAsBase64 = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader()
+  reader.onload = () => resolve(reader.result.split(',')[1])
+  reader.onerror = () => reject(reader.error)
+  reader.readAsDataURL(file)
+})
+
+const attachmentType = (file) => ATTACHMENT_TYPES[file.name.split('.').pop().toLowerCase()]
+
 export function AssistantPage() {
   const { notify } = useToast()
   const [status, setStatus] = useState(null)
   const [messages, setMessages] = useState([])
   const [question, setQuestion] = useState('')
+  const [files, setFiles] = useState([])
   const [sending, setSending] = useState(false)
+
+  const addFiles = (e) => {
+    const picked = Array.from(e.target.files || [])
+    e.target.value = '' // so the same file can be picked again after removal
+    const usable = picked.filter((f) => attachmentType(f) && f.size > 0 && f.size <= MAX_ATTACHMENT_BYTES)
+    if (usable.length < picked.length) notify(t('Only PDF, JPG, PNG, WEBP or TXT files up to 5 MB can be attached.'), 'error')
+    if (files.length + usable.length > MAX_ATTACHMENTS) notify(t('You can attach up to 3 files.'), 'error')
+    setFiles([...files, ...usable].slice(0, MAX_ATTACHMENTS))
+  }
 
   useEffect(() => {
     Promise.all([
@@ -391,15 +416,26 @@ export function AssistantPage() {
   }, [])
 
   const ask = async (text) => {
-    const q = (text ?? question).trim()
+    const sent = files
+    const q = (text ?? question).trim() || (sent.length ? t('Please explain the attached file.') : '')
     if (!q) return
     setSending(true)
     setQuestion('')
-    setMessages((prev) => [...prev, { id: `tmp-${Date.now()}`, role: 'user', content: q, sources: [] }])
+    setFiles([])
+    const id = `tmp-${Date.now()}`
+    const content = [q, ...sent.map((f) => `📎 ${f.name}`)].join('\n')
+    setMessages((prev) => [...prev, { id, role: 'user', content, sources: [] }])
     try {
-      const reply = await apiRequest('/api/assistant/ask', { method: 'POST', body: { question: q } })
+      const attachments = await Promise.all(sent.map(async (f) => ({
+        name: f.name, mime_type: attachmentType(f), data: await readAsBase64(f),
+      })))
+      const reply = await apiRequest('/api/assistant/ask', { method: 'POST', body: { question: q, attachments } })
       setMessages((prev) => [...prev, reply])
     } catch (e) {
+      // Give the question and files back so they can be corrected and resent
+      setMessages((prev) => prev.filter((m) => m.id !== id))
+      setQuestion(q)
+      setFiles(sent)
       notify(e.message, 'error')
     } finally {
       setSending(false)
@@ -462,14 +498,32 @@ export function AssistantPage() {
             </div>
           )}
 
+          {files.length > 0 && (
+            <div className="chat-attachments">
+              {files.map((f, i) => (
+                <span className="attachment-chip" key={`${f.name}-${i}`}>
+                  <Paperclip size={12} /> {f.name}
+                  <button type="button" onClick={() => setFiles(files.filter((_, n) => n !== i))} aria-label={t('Remove file')} title={t('Remove file')}>
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
+              <small>{t('Attached files are sent to Google Gemini to answer your question. They are not saved.')}</small>
+            </div>
+          )}
+
           <form className="chat-input" onSubmit={(e) => { e.preventDefault(); ask() }}>
+            <label className="chat-attach" title={t('Attach files')}>
+              <Paperclip size={16} />
+              <input type="file" hidden multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt" onChange={addFiles} disabled={sending} aria-label={t('Attach files')} />
+            </label>
             <input
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               placeholder={t('Ask about eligibility criteria, required documents, or deadlines...')}
               disabled={sending}
             />
-            <button className="btn btn-primary btn-small" disabled={sending || !question.trim()}>
+            <button className="btn btn-primary btn-small" disabled={sending || (!question.trim() && !files.length)}>
               <Send size={15} /> {sending ? '...' : t('Ask')}
             </button>
           </form>

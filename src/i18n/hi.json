@@ -724,5 +724,11 @@
  "Education level": "शिक्षा स्तर",
  "Course": "पाठ्यक्रम",
  "Institution": "संस्थान",
- "Gender": "लिंग"
+ "Gender": "लिंग",
+ "Only PDF, JPG, PNG, WEBP or TXT files up to 5 MB can be attached.": "केवल 5 MB तक की PDF, JPG, PNG, WEBP या TXT फ़ाइलें जोड़ी जा सकती हैं।",
+ "You can attach up to 3 files.": "आप अधिकतम 3 फ़ाइलें जोड़ सकते हैं।",
+ "Please explain the attached file.": "कृपया जोड़ी गई फ़ाइल समझाएँ।",
+ "Remove file": "फ़ाइल हटाएँ",
+ "Attached files are sent to Google Gemini to answer your question. They are not saved.": "जोड़ी गई फ़ाइलें जवाब के लिए Google Gemini को भेजी जाती हैं। इन्हें सहेजा नहीं जाता।",
+ "Attach files": "फ़ाइल जोड़ें"
 }

@@ -70,7 +70,7 @@ async def ask_assistant(
         .all()
     )[::-1]
 
-    user_msg = AssistantMessage(user_id=user.id, role="user", content=payload.question.strip(), sources_json="[]", mode="user")
+    user_msg = AssistantMessage(user_id=user.id, role="user", content="\n".join([payload.question.strip(), *(f"📎 {a.name}" for a in payload.attachments)]), sources_json="[]", mode="user")
     db.add(user_msg)
 
     result = await answer_scholarship_question(
@@ -80,6 +80,7 @@ async def ask_assistant(
         docs=docs,
         scholarship_id=payload.scholarship_id,
         history=[(m.role, m.content) for m in recent],
+        attachments=payload.attachments,
     )
 
     ai_msg = AssistantMessage(
