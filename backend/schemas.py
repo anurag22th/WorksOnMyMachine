@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any, Optional
 from pydantic import BaseModel, Field, field_validator
 
@@ -30,6 +31,28 @@ STUDENT_REPORTABLE_STATUSES = [
 ]
 
 
+EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+'-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$")
+
+
+def _check_email(value: str) -> str:
+    val = value.strip().lower()
+    if not EMAIL_RE.fullmatch(val):
+        raise ValueError("Please provide a valid email address.")
+    return val
+
+
+PHONE_RE = re.compile(r"^(?:\+91|0)?[6-9][0-9]{9}$")
+
+
+def _check_phone(value: Optional[str]) -> Optional[str]:
+    if not value or not value.strip():
+        return None
+    val = value.strip()
+    if not PHONE_RE.fullmatch(re.sub(r"[\s-]", "", val)):
+        raise ValueError("Please provide a valid 10-digit Indian mobile number.")
+    return val
+
+
 class RegisterRequest(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=200)
     email: str = Field(..., min_length=5, max_length=255)
@@ -40,10 +63,12 @@ class RegisterRequest(BaseModel):
     @field_validator("email")
     @classmethod
     def normalize_email(cls, v: str) -> str:
-        val = v.strip().lower()
-        if "@" not in val or "." not in val.split("@")[-1]:
-            raise ValueError("Please provide a valid email address.")
-        return val
+        return _check_email(v)
+
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, v: Optional[str]) -> Optional[str]:
+        return _check_phone(v)
 
 
 class LoginRequest(BaseModel):
@@ -87,6 +112,11 @@ class UserSettingsUpdate(BaseModel):
     email_notifications_enabled: Optional[bool] = None
     deadline_reminders_enabled: Optional[bool] = None
 
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, v: Optional[str]) -> Optional[str]:
+        return _check_phone(v)
+
 
 class StudentProfileUpdate(BaseModel):
     full_name: Optional[str] = Field(default=None, max_length=200)
@@ -123,6 +153,16 @@ class StudentProfileUpdate(BaseModel):
 
     draft_step: Optional[int] = Field(default=None, ge=1, le=5)
     is_submitted: Optional[bool] = None
+
+    @field_validator("contact_email")
+    @classmethod
+    def validate_contact_email(cls, v: Optional[str]) -> Optional[str]:
+        return _check_email(v) if v and v.strip() else None
+
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, v: Optional[str]) -> Optional[str]:
+        return _check_phone(v)
 
 
 class EligibilityRuleIn(BaseModel):

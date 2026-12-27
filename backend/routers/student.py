@@ -137,6 +137,7 @@ def get_dashboard(user: User = Depends(get_current_user), db: Session = Depends(
                         "document_type": rd.document_type,
                         "label": rd.label,
                         "needed_for": s.name,
+                        "scholarship_id": s.id,
                     }
 
     # Upcoming deadlines (real database dates >= today or all future)

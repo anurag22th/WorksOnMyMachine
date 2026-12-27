@@ -210,3 +210,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   .workspace.sidebar-collapsed .sidebar { width: 260px; }
   .workspace.sidebar-collapsed .workspace-main { margin-left: 0; }
 }
+
+/* Collapsed sidebar: stack the toggle under the logo so they don't overlap */
+@media (min-width: 761px) {
+  .workspace.sidebar-collapsed .sidebar-brand-row { flex-direction: column; gap: 14px; }
+}

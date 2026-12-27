@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   CloudUpload, Download, Eye, FileText, RefreshCw, Trash2, Upload,
 } from 'lucide-react'
@@ -130,8 +130,11 @@ export function DocumentsVaultPage() {
 export function DocumentUploadPage() {
   const { notify } = useToast()
   const nav = useNavigate()
+  const [searchParams] = useSearchParams()
+  const scholarshipId = searchParams.get('scholarship')
+  const requestedType = searchParams.get('type')
   const [categories, setCategories] = useState([])
-  const [category, setCategory] = useState('marksheet')
+  const [category, setCategory] = useState('')
   const [title, setTitle] = useState('')
   const [expiry, setExpiry] = useState('')
   const [notes, setNotes] = useState('')
@@ -140,10 +143,19 @@ export function DocumentUploadPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    apiRequest('/api/documents/categories')
-      .then((d) => setCategories(d.categories || []))
-      .catch(() => {})
-  }, [])
+    // Arriving from a scholarship's missing documents, offer only what that scholarship needs
+    const request = scholarshipId
+      ? apiRequest(`/api/scholarships/${scholarshipId}`)
+        .then((s) => (s.required_documents || []).map((d) => ({ key: d.document_type, label: d.label })))
+      : apiRequest('/api/documents/categories').then((d) => d.categories || [])
+    request
+      .then((options) => {
+        setCategories(options)
+        const preferred = options.find((c) => c.key === requestedType) || options[0]
+        setCategory(preferred?.key || '')
+      })
+      .catch((e) => setError(e.message))
+  }, [scholarshipId, requestedType])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -154,6 +166,10 @@ export function DocumentUploadPage() {
     }
     if (file.size > 5 * 1024 * 1024) {
       setError('File must be 5 MB or smaller.')
+      return
+    }
+    if (!category) {
+      setError('Please choose a document category.')
       return
     }
     const fd = new FormData()
@@ -167,7 +183,7 @@ export function DocumentUploadPage() {
     try {
       await apiRequest('/api/documents/upload', { method: 'POST', body: fd, isFormData: true })
       notify('Document uploaded securely to your vault.')
-      nav('/student/documents')
+      nav(scholarshipId ? `/student/readiness/${scholarshipId}` : '/student/documents')
     } catch (err) {
       setError(err.message)
     } finally {

@@ -4,8 +4,10 @@ import { ArrowLeft, ArrowRight, Bell, Check, Save, ShieldCheck } from 'lucide-re
 import { WorkspaceShell } from '../components/Layout'
 import { ErrorState, LoadingState, StatusPill, formatDate } from '../components/UI'
 import { apiRequest } from '../api/client'
+import { DISTRICTS_BY_STATE, STATES } from '../data/indiaDistricts'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
+import { EMAIL_ERROR, PHONE_ERROR, isValidEmail, isValidPhone } from '../utils/validation'
 
 const STEPS = [
   'Personal Information',
@@ -13,12 +15,6 @@ const STEPS = [
   'Financial & Eligibility',
   'Additional (Optional)',
   'Review & Save',
-]
-
-const STATES = [
-  'Andhra Pradesh', 'Assam', 'Bihar', 'Delhi', 'Gujarat', 'Haryana', 'Karnataka',
-  'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan',
-  'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal', 'Other',
 ]
 
 export function ProfileSetupPage() {
@@ -42,6 +38,8 @@ export function ProfileSetupPage() {
   }, [])
 
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const districts = DISTRICTS_BY_STATE[form.state] || []
+  const district = districts.includes(form.district) ? form.district : ''
 
   const buildPayload = (isSubmitted = undefined, targetStep = step) => ({
     full_name: form.full_name || null,
@@ -50,7 +48,7 @@ export function ProfileSetupPage() {
     contact_email: form.contact_email || null,
     phone: form.phone || null,
     state: form.state || null,
-    district: form.district || null,
+    district: district || null,
     address: form.address || null,
     education_level: form.education_level || null,
     course: form.course || null,
@@ -64,7 +62,6 @@ export function ProfileSetupPage() {
     category: form.category || null,
     domicile_state: form.domicile_state || null,
     minority_status: form.minority_status || null,
-    first_generation_learner: form.first_generation_learner ?? null,
     disability_status: form.disability_status ?? null,
     disability_percentage: form.disability_percentage !== '' && form.disability_percentage !== null && form.disability_percentage !== undefined ? Number(form.disability_percentage) : null,
     bank_account_holder: form.bank_account_holder || null,
@@ -76,7 +73,19 @@ export function ProfileSetupPage() {
     ...(isSubmitted !== undefined ? { is_submitted: isSubmitted } : {}),
   })
 
+  const contactError = () => {
+    if (form.contact_email?.trim() && !isValidEmail(form.contact_email)) return EMAIL_ERROR
+    if (form.phone?.trim() && !isValidPhone(form.phone)) return PHONE_ERROR
+    return ''
+  }
+
   const saveDraft = async (nextStep = step, msg = 'Profile draft saved.') => {
+    const invalid = contactError()
+    if (invalid) {
+      setError(invalid)
+      notify(invalid, 'error')
+      return
+    }
     setSaving(true)
     setError('')
     try {
@@ -97,6 +106,12 @@ export function ProfileSetupPage() {
   }
 
   const handleSubmitProfile = async () => {
+    const invalid = contactError()
+    if (invalid) {
+      setError(invalid)
+      notify(invalid, 'error')
+      return
+    }
     setSaving(true)
     setError('')
     try {
@@ -162,14 +177,19 @@ export function ProfileSetupPage() {
                 </select>
               </label>
               <label>Contact email<input type="email" value={form.contact_email || ''} onChange={(e) => update('contact_email', e.target.value)} /></label>
-              <label>Phone number<input value={form.phone || ''} onChange={(e) => update('phone', e.target.value)} placeholder="+91-..." /></label>
+              <label>Phone number<input type="tel" value={form.phone || ''} onChange={(e) => update('phone', e.target.value)} placeholder="+91-..." /></label>
               <label>State
-                <select value={form.state || ''} onChange={(e) => update('state', e.target.value)}>
+                <select value={form.state || ''} onChange={(e) => setForm((f) => ({ ...f, state: e.target.value, district: '' }))}>
                   <option value="">Select state</option>
                   {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
               </label>
-              <label>District<input value={form.district || ''} onChange={(e) => update('district', e.target.value)} placeholder="Your district" /></label>
+              <label>District
+                <select value={district} disabled={!districts.length} onChange={(e) => update('district', e.target.value)}>
+                  <option value="">{districts.length ? 'Select district' : 'Select a state first'}</option>
+                  {districts.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </label>
               <label className="span-2">Postal address (kept private)<textarea rows={2} value={form.address || ''} onChange={(e) => update('address', e.target.value)} placeholder="Street, city, PIN code" /></label>
             </div>
           )}
@@ -238,10 +258,6 @@ export function ProfileSetupPage() {
                   <option value="Jain">Jain</option>
                   <option value="Parsi">Parsi</option>
                 </select>
-              </label>
-              <label className="check-label" style={{ alignSelf: 'end', paddingBottom: 10 }}>
-                <input type="checkbox" checked={Boolean(form.first_generation_learner)} onChange={(e) => update('first_generation_learner', e.target.checked)} />
-                First-generation learner
               </label>
             </div>
           )}
@@ -407,6 +423,10 @@ export function StudentSettingsPage() {
 
   const savePrefs = async (e) => {
     e.preventDefault()
+    if (form.phone.trim() && !isValidPhone(form.phone)) {
+      notify(PHONE_ERROR, 'error')
+      return
+    }
     setSaving(true)
     try {
       await apiRequest('/api/students/me/settings', { method: 'PUT', body: form })
@@ -443,7 +463,7 @@ export function StudentSettingsPage() {
         <form className="panel form-panel" onSubmit={savePrefs}>
           <h3>Account & Notifications</h3>
           <label>Full name<input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></label>
-          <label>Phone<input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
+          <label>Phone<input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
           <label className="check-label">
             <input type="checkbox" checked={form.email_notifications_enabled} onChange={(e) => setForm({ ...form, email_notifications_enabled: e.target.checked })} />
             Receive email notification alerts (when SMTP is enabled)
