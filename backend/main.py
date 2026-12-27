@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import text
 
 from backend.config import settings
@@ -73,6 +73,11 @@ async def unhandled_exception_handler(_request: Request, _exc: Exception):
         status_code=500,
         content={"detail": "An unexpected server error occurred. Please try again."},
     )
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse(url="/docs")
 
 
 @app.get("/api/health", tags=["Health"])

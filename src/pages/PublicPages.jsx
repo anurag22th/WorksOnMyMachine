@@ -385,7 +385,7 @@ export function HowItWorksPage() {
     ['Discover scholarships', 'Search and filter opportunities by category, state, education level, and upcoming deadlines.'],
     ['Run rule-based eligibility checks', 'See exactly which criteria matched, which did not match, what information is missing, and what needs verification.'],
     ['Organize your Document Vault', 'Upload required PDFs or images securely, track expiry dates, and reuse them across multiple scholarships.'],
-    ['Prepare & continue to the official portal', 'Finish scholarship-specific fields and checklist items, open the real official portal URL, and track your application honestly.'],
+    ['Prepare & continue to the official portal', 'Finish scholarship-specific fields and checklist items, open the real official portal URL, and track your application.'],
   ]
   return (
     <>
