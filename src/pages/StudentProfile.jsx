@@ -62,7 +62,6 @@ export function ProfileSetupPage() {
     category: form.category || null,
     domicile_state: form.domicile_state || null,
     minority_status: form.minority_status || null,
-    first_generation_learner: form.first_generation_learner ?? null,
     disability_status: form.disability_status ?? null,
     disability_percentage: form.disability_percentage !== '' && form.disability_percentage !== null && form.disability_percentage !== undefined ? Number(form.disability_percentage) : null,
     bank_account_holder: form.bank_account_holder || null,
@@ -259,10 +258,6 @@ export function ProfileSetupPage() {
                   <option value="Jain">Jain</option>
                   <option value="Parsi">Parsi</option>
                 </select>
-              </label>
-              <label className="check-label" style={{ alignSelf: 'end', paddingBottom: 10 }}>
-                <input type="checkbox" checked={Boolean(form.first_generation_learner)} onChange={(e) => update('first_generation_learner', e.target.checked)} />
-                First-generation learner
               </label>
             </div>
           )}
