@@ -138,7 +138,7 @@ export function ApplicationReadinessPage() {
             <section className="panel">
               <div className="panel-heading">
                 <h3>3. Missing Mandatory Documents ({data.missing_documents.length})</h3>
-                <Link className="btn btn-outline btn-small" to="/student/upload"><Upload size={14} /> Upload</Link>
+                <Link className="btn btn-outline btn-small" to={`/student/upload?scholarship=${data.scholarship.id}`}><Upload size={14} /> Upload</Link>
               </div>
               {data.missing_documents.length === 0 ? (
                 <div className="inline-ok"><Check size={16} /> All mandatory documents are available in your vault!</div>

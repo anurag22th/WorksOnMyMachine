@@ -174,7 +174,7 @@ export default function StudentDashboardPage() {
                 <div className="criteria-row" key={doc.document_type}>
                   <span className="criteria-pending"><FileWarning size={15} /></span>
                   <div><b>{doc.label}</b><small>Required for {doc.needed_for}</small></div>
-                  <Link className="btn btn-outline btn-small" to="/student/upload">Upload</Link>
+                  <Link className="btn btn-outline btn-small" to={`/student/upload?scholarship=${doc.scholarship_id}&type=${doc.document_type}`}>Upload</Link>
                 </div>
               ))}
             </section>
