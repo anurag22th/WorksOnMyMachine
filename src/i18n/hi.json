@@ -746,5 +746,9 @@
  "Board / University": "बोर्ड / विश्वविद्यालय",
  "Year of passing": "उत्तीर्ण होने का वर्ष",
  "Add education": "शिक्षा जोड़ें",
- "Choose a level for each education entry.": "हर शिक्षा प्रविष्टि का स्तर चुनें।"
+ "Choose a level for each education entry.": "हर शिक्षा प्रविष्टि का स्तर चुनें।",
+ "Official and institute dates": "आधिकारिक और संस्थान की तिथियाँ",
+ "Institute": "संस्थान",
+ "institute deadline": "संस्थान की अंतिम तिथि",
+ "Institute deadline: ": "संस्थान की अंतिम तिथि: "
 }

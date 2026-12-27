@@ -236,7 +236,7 @@ export function CalendarPage() {
                     <span>{day || ''}</span>
                     {dayEvents.slice(0, 2).map((ev) => (
                       <small key={ev.id} title={ev.title} className={ev.event_type === 'deadline' ? 'ev-deadline' : 'ev-rem'}>
-                        {ev.event_type === 'deadline' ? t('Deadline') : t('Reminder')}
+                        {ev.event_type === 'deadline' ? t('Deadline') : ev.event_type === 'institute_deadline' ? t('Institute') : t('Reminder')}
                       </small>
                     ))}
                   </div>
@@ -285,7 +285,7 @@ export function CalendarPage() {
                   </div>
                   <div style={{ flex: 1 }}>
                     <b>{ev.title}</b>
-                    <small>{t(ev.event_type)} · {formatDate(ev.event_date)}</small>
+                    <small>{t(ev.event_type.replace(/_/g, ' '))} · {formatDate(ev.event_date)}</small>
                   </div>
                   {ev.source === 'custom' ? (
                     <button className="icon-button danger-icon" onClick={() => deleteReminder(ev.reminder_id)} title={t('Delete reminder')}>

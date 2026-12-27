@@ -5,7 +5,7 @@ import {
   Trash2, Upload,
 } from 'lucide-react'
 import { WorkspaceShell } from '../components/Layout'
-import {
+import { InstituteDeadlineNotice,
   ConfirmModal, EligibilityBadge, EmptyState, ErrorState, LoadingState,
   StatusPill, formatDate,
 } from '../components/UI'
@@ -115,6 +115,7 @@ export function ApplicationReadinessPage() {
     >
       {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={load} /> : data && (
         <div className="stack-list">
+          <InstituteDeadlineNotice deadline={data.scholarship.institute_deadline} />
           <div className="panel">
             <div className="panel-heading">
               <div>
@@ -297,6 +298,7 @@ export function MyApplicationsPage() {
                 <b>{app.scholarship_name}</b>
                 <small>
                   {app.provider}{t(' · Deadline: ')}{formatDate(app.deadline)}
+                  {app.institute_deadline && <> · <b>{t('Institute deadline: ')}{formatDate(app.institute_deadline.date)}</b></>}
                   {app.reference_number ? ` · Ref: ${app.reference_number}` : ''}
                 </small>
                 <small className="muted">
@@ -406,6 +408,7 @@ export function ApplicationDetailsPage() {
     >
       {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={load} /> : app && (
         <div className="dashboard-grid lower-grid">
+          {app.institute_deadline && <div className="span-all"><InstituteDeadlineNotice deadline={app.institute_deadline} /></div>}
           <form className="panel form-panel" onSubmit={handleSave}>
             <div className="panel-heading">
               <h3>{t('Update tracking status')}</h3>

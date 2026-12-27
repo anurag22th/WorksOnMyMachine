@@ -6,7 +6,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
-from backend.models import AdminInstitution, StudentProfile, User
+from backend.models import AdminInstitution, InstituteDeadline, StudentProfile, User
 
 
 def normalize_institution(name: Optional[str]) -> str:
@@ -39,3 +39,17 @@ def assign_institution(db: Session, admin: User, institution: str) -> None:
         row.institution = institution.strip()
     else:
         db.add(AdminInstitution(user_id=admin.id, institution=institution.strip()))
+
+
+def deadlines_for_student(db: Session, user: Optional[User]) -> dict[int, dict]:
+    """Institute deadlines that apply to this user, keyed by scholarship id."""
+    if not user:
+        return {}
+    profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first()
+    key = normalize_institution(profile.institution if profile else None)
+    if not key:
+        return {}
+    return {
+        row.scholarship_id: {"date": row.deadline, "note": row.note, "institution": row.institution}
+        for row in db.query(InstituteDeadline).filter(InstituteDeadline.institution_key == key)
+    }

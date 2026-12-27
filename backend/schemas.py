@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import re
+from datetime import date
 from typing import Any, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -270,6 +271,11 @@ class NotificationCreateIn(BaseModel):
     user_id: Optional[int] = None
     action_url: Optional[str] = Field(default=None, max_length=255)
     is_published: bool = True
+
+
+class InstituteDeadlineIn(BaseModel):
+    deadline: date
+    note: Optional[str] = Field(default=None, max_length=500)
 
 
 class ApplicationReviewIn(BaseModel):

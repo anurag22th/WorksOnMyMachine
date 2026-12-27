@@ -296,6 +296,21 @@ class EducationRecord(Base):
     cgpa = Column(Float, nullable=True)
 
 
+class InstituteDeadline(Base):
+    """An institute's own, earlier cut-off for a scholarship."""
+
+    __tablename__ = "institute_deadlines"
+    __table_args__ = (UniqueConstraint("scholarship_id", "institution_key", name="uq_institute_deadline"),)
+
+    id = Column(Integer, primary_key=True)
+    scholarship_id = Column(Integer, ForeignKey("scholarships.id", ondelete="CASCADE"), nullable=False, index=True)
+    institution_key = Column(String(255), nullable=False, index=True)  # normalised for matching
+    institution = Column(String(255), nullable=False)
+    deadline = Column(String(10), nullable=False)  # YYYY-MM-DD
+    note = Column(Text, nullable=True)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
 class AdminInstitution(Base):
     """The institute an admin reviews applications for."""
 

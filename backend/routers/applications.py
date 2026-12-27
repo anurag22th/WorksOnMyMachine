@@ -4,7 +4,7 @@ import json
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from backend.database import get_db
 from backend.models import (
@@ -23,7 +23,7 @@ from backend.schemas import (
 )
 from backend.security import get_current_user, log_audit
 from backend.services.eligibility import evaluate_eligibility
-from backend.services.institute import institute_student_ids
+from backend.services.institute import deadlines_for_student, institute_student_ids
 from backend.services.profile import serialize_profile
 
 router = APIRouter(prefix="/api/applications", tags=["Applications & Readiness"])
@@ -115,6 +115,7 @@ def _build_readiness(db: Session, user: User, scholarship: Scholarship, app: App
             "official_url": scholarship.official_url,
             "official_tracking_url": scholarship.official_tracking_url,
             "application_end_date": scholarship.application_end_date,
+            "institute_deadline": deadlines_for_student(db, user).get(scholarship.id),
             "application_instructions": scholarship.application_instructions,
             "verification_status": scholarship.verification_status,
             "last_verified_at": scholarship.last_verified_at,
@@ -164,6 +165,7 @@ def _serialize_app(app: Application, include_history: bool = False) -> dict:
         "official_tracking_url": app.scholarship.official_tracking_url if app.scholarship else None,
         "deadline": app.scholarship.application_end_date if app.scholarship else None,
         "status": app.status,
+        "institute_deadline": deadlines_for_student(object_session(app), app.user).get(app.scholarship_id),
         "specific_fields": specific_fields,
         "checklist": checklist,
         "reference_number": app.reference_number,

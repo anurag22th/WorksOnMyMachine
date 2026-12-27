@@ -16,6 +16,7 @@ from backend.routers import (
     assistant,
     auth,
     calendar,
+    deadlines,
     developer,
     documents,
     eligibility,
@@ -111,5 +112,6 @@ app.include_router(notifications.router)
 app.include_router(calendar.router)
 app.include_router(assistant.router)
 app.include_router(admin.router)
+app.include_router(deadlines.router)
 app.include_router(reviews.router)
 app.include_router(developer.router)

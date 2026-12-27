@@ -144,19 +144,19 @@ export default function StudentDashboardPage() {
           <div className="dashboard-grid lower-grid">
             <section className="panel">
               <div className="panel-heading">
-                <div><h3>{t('Upcoming deadlines')}</h3><p>{t('Dates from published scholarships')}</p></div>
+                <div><h3>{t('Upcoming deadlines')}</h3><p>{t('Official and institute dates')}</p></div>
                 <Link to="/student/calendar" className="text-link">{t('Open calendar')}</Link>
               </div>
               {data.upcoming_deadlines.length === 0 ? (
                 <p className="muted">{t('No upcoming deadlines found.')}</p>
               ) : data.upcoming_deadlines.map((d) => (
-                <Link to={`/student/scholarships/${d.scholarship_id}`} className="deadline-row" key={d.scholarship_id}>
+                <Link to={`/student/scholarships/${d.scholarship_id}`} className="deadline-row" key={`${d.scholarship_id}-${d.is_institute ? 'institute' : 'official'}`}>
                   <div className="date-tile">
                     <b>{d.date.slice(8, 10)}</b>
                     <small>{new Date(`${d.date}T00:00:00`).toLocaleString(getLocale(), { month: 'short' }).toUpperCase()}</small>
                   </div>
                   <div>
-                    <b>{d.name}</b>
+                    <b>{d.is_institute && <span className="institute-deadline">{t('Institute deadline: ')}</span>}{d.name}</b>
                     <small>{d.days_left === 0 ? t('Due today') : t('{n} days left', { n: d.days_left })} · {formatDate(d.date)}</small>
                   </div>
                   <ChevronRight size={17} />

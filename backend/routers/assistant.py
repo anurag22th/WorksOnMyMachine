@@ -11,6 +11,7 @@ from backend.models import AssistantMessage, StudentDocument, StudentProfile, Us
 from backend.schemas import AssistantQueryIn
 from backend.security import get_current_user
 from backend.services.assistant import answer_scholarship_question
+from backend.services.institute import deadlines_for_student
 
 router = APIRouter(prefix="/api/assistant", tags=["AI Scholarship Assistant"])
 
@@ -81,6 +82,7 @@ async def ask_assistant(
         scholarship_id=payload.scholarship_id,
         history=[(m.role, m.content) for m in recent],
         attachments=payload.attachments,
+        institute_deadlines=deadlines_for_student(db, user),
     )
 
     ai_msg = AssistantMessage(

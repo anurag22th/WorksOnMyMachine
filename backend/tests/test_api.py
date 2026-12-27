@@ -424,3 +424,45 @@ def test_education_history(client: TestClient):
     assert len(client.put(url, headers=student, json={"course": "B.Sc"}).json()["education_history"]) == 2
     assert client.put(url, headers=student, json={"education_history": entries[:1]}).json()["education_history"][0]["passing_year"] == 2023
     assert client.put(url, headers=student, json={"education_history": [{"level": "Nursery"}]}).status_code == 422
+
+
+def test_institute_deadline(client: TestClient):
+    from datetime import date, timedelta
+
+    from backend.assign_institute import main as assign
+
+    student = _login(client, "student@scholarone.demo", "Student@123")
+    admin = _login(client, "admin@scholarone.demo", "Admin@1234")
+    client.put("/api/students/me/profile", headers=student, json={"institution": "Deadline College"})
+    assert assign(["admin@scholarone.demo", "Deadline College"]) == 0
+    official = client.get("/api/scholarships/1", headers=student).json()["application_end_date"]
+    soon = (date.today() + timedelta(days=1)).isoformat()
+    late = (date.fromisoformat(official) + timedelta(days=1)).isoformat()
+
+    assert client.put("/api/admin/deadlines/1", headers=student, json={"deadline": soon}).status_code == 403
+    assert client.put("/api/admin/deadlines/1", headers=admin, json={"deadline": late}).status_code == 400
+    assert client.put("/api/admin/deadlines/1", headers=admin, json={"deadline": "2000-01-01"}).status_code == 400
+    assert client.put("/api/admin/deadlines/1", headers=admin, json={"deadline": soon, "note": "Office"}).status_code == 200
+
+    detail = client.get("/api/scholarships/1", headers=student).json()
+    assert detail["institute_deadline"]["date"] == soon
+    assert detail["application_end_date"] == official
+    assert client.get("/api/scholarships/1").json()["institute_deadline"] is None
+    events = client.get("/api/calendar/events", headers=student).json()["items"]
+    assert any(e["event_type"] == "institute_deadline" and e["event_date"] == soon for e in events)
+    assert "Institute deadline" in client.get("/api/calendar/export.ics", headers=student).text
+    assert any(d.get("is_institute") for d in client.get("/api/students/me/dashboard", headers=student).json()["upcoming_deadlines"])
+
+    listed = client.get("/api/scholarships?page_size=50", headers=student).json()["items"]
+    assert any(i["institute_deadline"] for i in listed)
+    client.post("/api/scholarships/1/save", headers=student)
+    assert client.get("/api/scholarships/saved/list", headers=student).status_code == 200
+    started = client.post("/api/applications", headers=student, json={"scholarship_id": 1})
+    assert started.status_code in (200, 201, 409), started.text
+    apps = client.get("/api/applications", headers=student).json()["items"]
+    assert any(a["institute_deadline"] for a in apps if a["scholarship_id"] == 1)
+
+    # Students of another institute do not see it
+    client.put("/api/students/me/profile", headers=student, json={"institution": "Elsewhere"})
+    assert client.get("/api/scholarships/1", headers=student).json()["institute_deadline"] is None
+    assert client.delete("/api/admin/deadlines/1", headers=admin).status_code == 200

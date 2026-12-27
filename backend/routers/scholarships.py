@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models import SavedScholarship, Scholarship, StudentProfile, User
 from backend.security import get_current_user, get_optional_user
+from backend.services.institute import deadlines_for_student
 from backend.services.eligibility import evaluate_eligibility
 
 router = APIRouter(prefix="/api/scholarships", tags=["Scholarships"])
@@ -20,6 +21,7 @@ def serialize_scholarship(
     saved_ids: Optional[set[int]] = None,
     profile: Optional[StudentProfile] = None,
     include_details: bool = False,
+    institute_deadlines: Optional[dict] = None,
 ) -> dict:
     try:
         specific_fields = json.loads(s.specific_fields_schema) if s.specific_fields_schema else []
@@ -42,6 +44,7 @@ def serialize_scholarship(
         "award_amount_numeric": s.award_amount_numeric,
         "application_start_date": s.application_start_date,
         "application_end_date": s.application_end_date,
+        "institute_deadline": (institute_deadlines or {}).get(s.id),
         "official_url": s.official_url,
         "official_tracking_url": s.official_tracking_url,
         "source_name": s.source_name,
@@ -148,7 +151,8 @@ def list_scholarships(
         query = query.filter(Scholarship.id.in_(saved_ids))
 
     rows = query.all()
-    items = [serialize_scholarship(s, saved_ids=saved_ids, profile=profile, include_details=True) for s in rows]
+    mine = deadlines_for_student(db, user)
+    items = [serialize_scholarship(s, saved_ids=saved_ids, profile=profile, include_details=True, institute_deadlines=mine) for s in rows]
 
     if sort == "deadline":
         items.sort(key=lambda x: x["application_end_date"] or "9999-12-31")
@@ -201,10 +205,11 @@ def list_saved_scholarships(user: User = Depends(get_current_user), db: Session 
     )
     saved_ids = {r.scholarship_id for r in saved_rows}
     profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first()
+    mine = deadlines_for_student(db, user)
     items = []
     for sr in saved_rows:
         if sr.scholarship and sr.scholarship.status == "published":
-            items.append(serialize_scholarship(sr.scholarship, saved_ids=saved_ids, profile=profile, include_details=True))
+            items.append(serialize_scholarship(sr.scholarship, saved_ids=saved_ids, profile=profile, include_details=True, institute_deadlines=mine))
     return {"items": items, "total": len(items)}
 
 
@@ -230,7 +235,8 @@ def get_scholarship(
             saved_ids.add(sch.id)
         profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first()
 
-    return serialize_scholarship(sch, saved_ids=saved_ids, profile=profile, include_details=True)
+    return serialize_scholarship(sch, saved_ids=saved_ids, profile=profile, include_details=True,
+                                 institute_deadlines=deadlines_for_student(db, user))
 
 
 @router.post("/{scholarship_id}/save")

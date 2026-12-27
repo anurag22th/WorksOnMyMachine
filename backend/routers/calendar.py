@@ -14,6 +14,7 @@ from backend.models import Application, CalendarReminder, SavedScholarship, Scho
 from backend.schemas import ReminderIn
 from backend.security import get_current_user, log_audit
 from backend.services import google_calendar as google
+from backend.services.institute import deadlines_for_student
 
 router = APIRouter(prefix="/api/calendar", tags=["Calendar & Reminders"])
 
@@ -35,7 +36,20 @@ def list_events(user: User = Depends(get_current_user), db: Session = Depends(ge
     )
 
     events = []
+    mine = deadlines_for_student(db, user)
     for s in scholarships:
+        if s.id in mine:
+            events.append({
+                "id": f"institute-{s.id}",
+                "title": f"{s.name} — Institute deadline",
+                "event_date": mine[s.id]["date"],
+                "event_type": "institute_deadline",
+                "source": "scholarship",
+                "scholarship_id": s.id,
+                "is_saved": s.id in saved_ids,
+                "provider": s.provider,
+                "official_url": s.official_url,
+            })
         if s.application_end_date:
             events.append({
                 "id": f"deadline-{s.id}",
@@ -135,6 +149,16 @@ def google_sync(user: User = Depends(get_current_user), db: Session = Depends(ge
         }
         for s in db.query(Scholarship).filter(Scholarship.status == "published", Scholarship.id.in_(wanted))
         if s.application_end_date
+    ]
+    events += [
+        {
+            "key": f"institute-{s.id}",
+            "title": f"Institute deadline: {s.name}",
+            "date": mine["date"],
+            "description": mine["note"] or f"Deadline set by {mine['institution']}",
+        }
+        for sid, mine in deadlines_for_student(db, user).items()
+        if sid in wanted and (s := db.get(Scholarship, sid)) and s.status == "published"
     ]
     events += [
         {
@@ -255,6 +279,17 @@ def export_ics(user: User = Depends(get_current_user), db: Session = Depends(get
                 f"DTSTART;VALUE=DATE:{d_clean}",
                 f"SUMMARY:Deadline: {s.name}",
                 f"DESCRIPTION:Provider: {s.provider}. Verify on official portal: {s.official_url}",
+                "END:VEVENT",
+            ])
+    for sid, mine in deadlines_for_student(db, user).items():
+        s = db.get(Scholarship, sid)
+        if s and s.status == "published":
+            lines.extend([
+                "BEGIN:VEVENT",
+                f"UID:institute-{sid}@scholarone.local",
+                f"DTSTART;VALUE=DATE:{mine['date'].replace('-', '')}",
+                f"SUMMARY:Institute deadline: {s.name}",
+                f"DESCRIPTION:Deadline set by {mine['institution']}",
                 "END:VEVENT",
             ])
     for r in reminders:

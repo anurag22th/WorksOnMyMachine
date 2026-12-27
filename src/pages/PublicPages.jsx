@@ -6,7 +6,7 @@ import {
   Search, ShieldCheck, Sparkles, Target, X,
 } from 'lucide-react'
 import { Header, Footer } from '../components/Layout'
-import { EmptyState, ErrorState, LoadingState, ScholarshipCard, VerificationBadge, formatDate } from '../components/UI'
+import { InstituteDeadlineNotice, EmptyState, ErrorState, LoadingState, ScholarshipCard, VerificationBadge, formatDate } from '../components/UI'
 import { apiRequest } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -585,6 +585,7 @@ export function PublicScholarshipDetailPage() {
               </div>
               <h2>{item.name}</h2>
               <p className="muted">{item.provider} · {item.education_level}</p>
+              <InstituteDeadlineNotice deadline={item.institute_deadline} />
               <div className="detail-stats">
                 <div><small>{t('Award / Benefits')}</small><b>{item.award_amount_display}</b></div>
                 <div><small>{t('Application window')}</small><b>{formatDate(item.application_start_date)} – {formatDate(item.application_end_date)}</b></div>
