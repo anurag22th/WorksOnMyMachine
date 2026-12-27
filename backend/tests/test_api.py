@@ -366,6 +366,15 @@ def test_institute_review(client: TestClient):
     app_id = client.post("/api/applications", headers=student, json={"scholarship_id": 2}).json()["id"]
     student_id = client.get(f"/api/applications/{app_id}", headers=student).json()["user_id"]
 
+    def upload(category: str) -> int:
+        r = client.post("/api/documents/upload", headers=student, data={"category": category, "title": category},
+                        files={"file": ("a.pdf", b"%PDF-1.4 test", "application/pdf")})
+        assert r.status_code == 201, r.text
+        return r.json()["id"]
+
+    required = client.get("/api/scholarships/2", headers=student).json()["required_documents"]
+    shared, private = upload(required[0]["document_type"]), upload("other")
+
     # The admin cannot pick an institute
     assert client.put("/api/admin/institution", headers=admin, json={"institution": "Sample College Pune"}).status_code == 405
 
@@ -374,13 +383,17 @@ def test_institute_review(client: TestClient):
     assert client.get("/api/admin/reviews", headers=admin).json()["items"] == []
     assert client.get("/api/admin/students", headers=admin).json()["items"] == []
     assert client.get("/api/admin/dashboard", headers=admin).json()["stats"]["total_applications"] == 0
-    for url in (f"/api/admin/reviews/{app_id}", f"/api/applications/{app_id}", f"/api/students/{student_id}/profile"):
+    for url in (f"/api/admin/reviews/{app_id}", f"/api/admin/reviews/{app_id}/documents/{shared}",
+                f"/api/applications/{app_id}", f"/api/students/{student_id}/profile"):
         assert client.get(url, headers=admin).status_code in (403, 404), url
     assert client.patch(f"/api/admin/users/{student_id}", headers=admin, json={"is_active": False}).status_code == 404
 
     assert assign(["admin@scholarone.demo", "  sample college pune "]) == 0
     assert app_id in [a["id"] for a in client.get("/api/admin/reviews", headers=admin).json()["items"]]
     assert [s["id"] for s in client.get("/api/admin/students", headers=admin).json()["items"]] == [student_id]
+    assert client.get(f"/api/admin/reviews/{app_id}/documents/{shared}", headers=admin).content.startswith(b"%PDF")
+    assert client.get(f"/api/admin/reviews/{app_id}/documents/{private}", headers=admin).status_code == 404
+    assert client.get(f"/api/admin/reviews/{app_id}/documents/{shared}", headers=student).status_code == 403
     form = client.get(f"/api/admin/reviews/{app_id}", headers=admin).json()
     assert "bank_name" not in form["profile"]
     assert client.get("/api/admin/reviews", headers=student).status_code == 403

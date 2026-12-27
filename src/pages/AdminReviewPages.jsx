@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { FileCheck2 } from 'lucide-react'
+import { Eye, FileCheck2 } from 'lucide-react'
 import { WorkspaceShell } from '../components/Layout'
 import { EmptyState, ErrorState, LoadingState, StatusPill, formatDate } from '../components/UI'
 import { EducationList } from '../components/Education'
-import { apiRequest } from '../api/client'
+import { apiRequest, fetchProtectedBlobUrl } from '../api/client'
 import { useToast } from '../context/ToastContext'
 
 const DECISIONS = {
@@ -80,6 +80,7 @@ export function AdminReviewDetailPage() {
   const { notify } = useToast()
   const [data, setData] = useState(null)
   const [comment, setComment] = useState('')
+  const [preview, setPreview] = useState(null) // { id, title, url, type, filename }
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -93,6 +94,23 @@ export function AdminReviewDetailPage() {
   }
 
   useEffect(() => { load() }, [id])
+
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url) }, [preview])
+
+  const view = async (file) => {
+    try {
+      const blob = await fetchProtectedBlobUrl(`/api/admin/reviews/${id}/documents/${file.id}`)
+      setPreview({ ...file, url: blob.url })
+    } catch (e) {
+      notify(e.message, 'error')
+    }
+  }
+
+  const fileButtons = (files) => files.map((file) => (
+    <button type="button" key={file.id} className="btn btn-outline btn-small review-file" onClick={() => view(file)}>
+      <Eye size={14} /> {file.title}
+    </button>
+  ))
 
   const decide = async (decision) => {
     if (decision !== 'approved' && !comment.trim()) {
@@ -138,8 +156,13 @@ export function AdminReviewDetailPage() {
             <p><b>Student notes:</b> {data.student_notes || '—'}</p>
             <h3>Required documents</h3>
             {data.documents.map((d) => (
-              <p key={d.label}><b>{d.label}{d.is_mandatory ? ' *' : ''}:</b> {d.uploads.join(', ') || 'Not uploaded'}</p>
+              <div className="review-doc" key={d.label}>
+                <b>{d.label}{d.is_mandatory ? ' *' : ''}:</b> {d.uploads.length ? fileButtons(d.uploads) : 'Not uploaded'}
+              </div>
             ))}
+            {data.submission_proof && (
+              <div className="review-doc"><b>Submission proof:</b> {fileButtons([data.submission_proof])}</div>
+            )}
           </section>
 
           <section className="panel form-panel" style={{ alignContent: 'start' }}>
@@ -158,6 +181,21 @@ export function AdminReviewDetailPage() {
               <p key={r.id}><b>{DECISIONS[r.decision]}</b> · {r.reviewer} · {formatDate(r.created_at)}<br />{r.comment}</p>
             ))}
           </section>
+
+          {preview && (
+            <section className="panel review-preview">
+              <div className="panel-heading">
+                <h3>{preview.title}</h3>
+                <div className="btn-row">
+                  <a className="btn btn-outline btn-small" href={preview.url} download={preview.filename}>Download</a>
+                  <button type="button" className="btn btn-outline btn-small" onClick={() => setPreview(null)}>Close</button>
+                </div>
+              </div>
+              {preview.mime_type === 'application/pdf'
+                ? <iframe title={preview.title} src={preview.url} className="doc-preview-iframe" />
+                : <img src={preview.url} alt={preview.title} className="doc-preview-img" />}
+            </section>
+          )}
         </div>
       )}
     </WorkspaceShell>
