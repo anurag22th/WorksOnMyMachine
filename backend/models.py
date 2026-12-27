@@ -130,6 +130,12 @@ class StudentProfile(Base):
 
     user = relationship("User", back_populates="profile")
 
+    education_history = relationship(
+        "EducationRecord",
+        cascade="all, delete-orphan",
+        order_by="EducationRecord.id",
+    )
+
 
 class Scholarship(Base):
     __tablename__ = "scholarships"
@@ -272,6 +278,22 @@ class Application(Base):
         cascade="all, delete-orphan",
         order_by="ApplicationReview.id.desc()",
     )
+
+
+class EducationRecord(Base):
+    """An earlier qualification, such as Class 10 or 12. Current study stays on the profile."""
+
+    __tablename__ = "education_records"
+
+    id = Column(Integer, primary_key=True)
+    profile_id = Column(Integer, ForeignKey("student_profiles.id", ondelete="CASCADE"), nullable=False, index=True)
+    level = Column(String(80), nullable=False)
+    institution = Column(String(255), nullable=True)
+    board = Column(String(160), nullable=True)
+    course = Column(String(160), nullable=True)
+    passing_year = Column(Integer, nullable=True)
+    marks_percentage = Column(Float, nullable=True)
+    cgpa = Column(Float, nullable=True)
 
 
 class AdminInstitution(Base):

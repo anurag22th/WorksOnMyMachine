@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models import (
     Application,
+    EducationRecord,
     CalendarReminder,
     Notification,
     NotificationState,
@@ -74,6 +75,10 @@ def update_my_profile(
 ):
     profile = _get_or_create_profile(db, user)
     updates = payload.model_dump(exclude_unset=True)
+    updates.pop("education_history", None)
+    if payload.education_history is not None:
+        profile.education_history = [EducationRecord(**e.model_dump()) for e in payload.education_history]
+        profile.updated_at = datetime.now(timezone.utc)
     for field, value in updates.items():
         if isinstance(value, str):
             value = value.strip() or None

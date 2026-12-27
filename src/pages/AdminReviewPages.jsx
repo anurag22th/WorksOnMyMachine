@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Check, FileCheck2 } from 'lucide-react'
 import { WorkspaceShell } from '../components/Layout'
 import { EmptyState, ErrorState, LoadingState, StatusPill, formatDate } from '../components/UI'
+import { EducationList } from '../components/Education'
 import { apiRequest } from '../api/client'
 import { useToast } from '../context/ToastContext'
 
@@ -156,6 +157,8 @@ export function AdminReviewDetailPage() {
           <section className="panel">
             <h3>Application form</h3>
             {rows.map(([label, value]) => <p key={label}><b>{label}:</b> {value ?? '—'}</p>)}
+            <h3>Previous education</h3>
+            {p.education_history.length ? <EducationList entries={p.education_history} /> : <p className="muted">None added.</p>}
             {data.specific_fields.map((f) => <p key={f.label}><b>{f.label}:</b> {String(f.value || '—')}</p>)}
             <p><b>Student notes:</b> {data.student_notes || '—'}</p>
             <h3>Required documents</h3>

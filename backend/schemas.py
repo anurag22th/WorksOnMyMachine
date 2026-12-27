@@ -119,7 +119,21 @@ class UserSettingsUpdate(BaseModel):
         return _check_phone(v)
 
 
+EDUCATION_LEVELS = "^(Class 10|Class 12|Diploma|Undergraduate|Postgraduate|PhD|Other)$"
+
+
+class EducationEntryIn(BaseModel):
+    level: str = Field(..., pattern=EDUCATION_LEVELS)
+    institution: Optional[str] = Field(default=None, max_length=255)
+    board: Optional[str] = Field(default=None, max_length=160)
+    course: Optional[str] = Field(default=None, max_length=160)
+    passing_year: Optional[int] = Field(default=None, ge=1950, le=2100)
+    marks_percentage: Optional[float] = Field(default=None, ge=0, le=100)
+    cgpa: Optional[float] = Field(default=None, ge=0, le=10)
+
+
 class StudentProfileUpdate(BaseModel):
+    education_history: Optional[list[EducationEntryIn]] = Field(default=None, max_length=10)
     full_name: Optional[str] = Field(default=None, max_length=200)
     date_of_birth: Optional[str] = Field(default=None, max_length=20)
     gender: Optional[str] = Field(default=None, max_length=40)

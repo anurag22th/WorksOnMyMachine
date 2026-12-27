@@ -385,3 +385,17 @@ def test_institute_review(client: TestClient):
     client.put(f"/api/applications/{app_id}", headers=student, json={"student_notes": "Edited"})
     mine = client.get(f"/api/applications/{app_id}", headers=student).json()
     assert mine["institute_reviews"][0]["changed_since_review"] is True
+
+
+def test_education_history(client: TestClient):
+    student = _login(client, "student@scholarone.demo", "Student@123")
+    url = "/api/students/me/profile"
+    entries = [{"level": "Class 10", "marks_percentage": 91.2, "passing_year": 2023}, {"level": "Class 12"}]
+    assert client.put(url, headers=student, json={"education_history": entries}).status_code == 200
+    saved = client.get(url, headers=student).json()["education_history"]
+    assert [e["level"] for e in saved] == ["Class 10", "Class 12"]
+
+    # Saving other fields leaves the list alone; sending a list replaces it
+    assert len(client.put(url, headers=student, json={"course": "B.Sc"}).json()["education_history"]) == 2
+    assert client.put(url, headers=student, json={"education_history": entries[:1]}).json()["education_history"][0]["passing_year"] == 2023
+    assert client.put(url, headers=student, json={"education_history": [{"level": "Nursery"}]}).status_code == 422

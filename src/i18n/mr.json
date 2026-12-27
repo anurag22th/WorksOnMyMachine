@@ -736,5 +736,15 @@
  "You have changed the application since this review.": "या पुनरावलोकनानंतर तुम्ही अर्ज बदलला आहे.",
  "Approved by institute": "संस्थेकडून मंजूर",
  "Institute requested changes": "संस्थेने बदल सुचवले",
- "Rejected by institute": "संस्थेकडून नामंजूर"
+ "Rejected by institute": "संस्थेकडून नामंजूर",
+ "Current education": "सध्याचे शिक्षण",
+ "Previous education": "मागील शिक्षण",
+ "Add each qualification you have completed, such as Class 10 and Class 12.": "तुम्ही पूर्ण केलेली प्रत्येक पात्रता जोडा, उदा. इयत्ता 10वी आणि 12वी.",
+ "Level": "स्तर",
+ "Class 10": "इयत्ता 10वी",
+ "Class 12": "इयत्ता 12वी",
+ "Board / University": "मंडळ / विद्यापीठ",
+ "Year of passing": "उत्तीर्ण वर्ष",
+ "Add education": "शिक्षण जोडा",
+ "Choose a level for each education entry.": "प्रत्येक शिक्षण नोंदीसाठी स्तर निवडा."
 }

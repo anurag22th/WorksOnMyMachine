@@ -19,6 +19,9 @@ COMPLETION_FIELDS: list[tuple[str, str]] = [
 ]
 
 
+EDUCATION_FIELDS = ("level", "institution", "board", "course", "passing_year", "marks_percentage", "cgpa")
+
+
 def _is_filled(value) -> bool:
     if value is None:
         return False
@@ -87,6 +90,9 @@ def serialize_profile(profile: StudentProfile | None, include_sensitive: bool = 
         "completion_percent": pct,
         "missing_fields": missing,
         "updated_at": profile.updated_at.isoformat() if profile.updated_at else None,
+        "education_history": [
+            {k: getattr(e, k) for k in EDUCATION_FIELDS} for e in profile.education_history
+        ],
     }
     if include_sensitive:
         data.update(

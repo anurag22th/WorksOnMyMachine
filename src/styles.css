@@ -237,3 +237,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .mention-list { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); margin: 0; padding: 5px; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 11px; box-shadow: var(--shadow); z-index: 10; }
 .mention-list li { padding: 8px 10px; border-radius: 7px; font-size: 11px; cursor: pointer; }
 .mention-list li[aria-selected="true"] { background: #eaf3f8; color: var(--navy); font-weight: 700; }
+
+/* Education history */
+.education-editor { display: grid; gap: 10px; justify-items: start; margin-top: 22px; }
+.education-editor h4, .education-editor p { margin: 0; }
+.education-card { width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 12px; box-sizing: border-box; }
+.education-remove { justify-self: start; align-self: end; }
