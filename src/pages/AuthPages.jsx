@@ -4,7 +4,7 @@ import { ArrowRight, Eye, EyeOff, GraduationCap, Info } from 'lucide-react'
 import { apiRequest } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { EMAIL_ERROR, isValidEmail } from '../utils/validation'
+import { EMAIL_ERROR, PHONE_ERROR, isValidEmail, isValidPhone } from '../utils/validation'
 
 function AuthShell({ children }) {
   return (
@@ -114,6 +114,10 @@ export function RegisterPage() {
       setError(EMAIL_ERROR)
       return
     }
+    if (form.phone.trim() && !isValidPhone(form.phone)) {
+      setError(PHONE_ERROR)
+      return
+    }
     if (form.password.length < 8) {
       setError('Password must be at least 8 characters long.')
       return
@@ -148,7 +152,7 @@ export function RegisterPage() {
       <form onSubmit={handleSubmit}>
         <label>Full name<input required value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder="Your full name" /></label>
         <label>Email address<input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@example.com" /></label>
-        <label>Mobile number (optional)<input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91-..." /></label>
+        <label>Mobile number (optional)<input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91-..." /></label>
         <label>Password (min. 8 characters)<input type="password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Create a strong password" /></label>
         <label>Confirm password<input type="password" required value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} placeholder="Re-enter password" /></label>
         <button className="btn btn-primary btn-full" disabled={submitting}>

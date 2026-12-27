@@ -6,7 +6,7 @@ import { ErrorState, LoadingState, StatusPill, formatDate } from '../components/
 import { apiRequest } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { EMAIL_ERROR, isValidEmail } from '../utils/validation'
+import { EMAIL_ERROR, PHONE_ERROR, isValidEmail, isValidPhone } from '../utils/validation'
 
 const STEPS = [
   'Personal Information',
@@ -79,6 +79,7 @@ export function ProfileSetupPage() {
 
   const contactError = () => {
     if (form.contact_email?.trim() && !isValidEmail(form.contact_email)) return EMAIL_ERROR
+    if (form.phone?.trim() && !isValidPhone(form.phone)) return PHONE_ERROR
     return ''
   }
 
@@ -180,7 +181,7 @@ export function ProfileSetupPage() {
                 </select>
               </label>
               <label>Contact email<input type="email" value={form.contact_email || ''} onChange={(e) => update('contact_email', e.target.value)} /></label>
-              <label>Phone number<input value={form.phone || ''} onChange={(e) => update('phone', e.target.value)} placeholder="+91-..." /></label>
+              <label>Phone number<input type="tel" value={form.phone || ''} onChange={(e) => update('phone', e.target.value)} placeholder="+91-..." /></label>
               <label>State
                 <select value={form.state || ''} onChange={(e) => update('state', e.target.value)}>
                   <option value="">Select state</option>
@@ -425,6 +426,10 @@ export function StudentSettingsPage() {
 
   const savePrefs = async (e) => {
     e.preventDefault()
+    if (form.phone.trim() && !isValidPhone(form.phone)) {
+      notify(PHONE_ERROR, 'error')
+      return
+    }
     setSaving(true)
     try {
       await apiRequest('/api/students/me/settings', { method: 'PUT', body: form })
@@ -461,7 +466,7 @@ export function StudentSettingsPage() {
         <form className="panel form-panel" onSubmit={savePrefs}>
           <h3>Account & Notifications</h3>
           <label>Full name<input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></label>
-          <label>Phone<input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
+          <label>Phone<input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
           <label className="check-label">
             <input type="checkbox" checked={form.email_notifications_enabled} onChange={(e) => setForm({ ...form, email_notifications_enabled: e.target.checked })} />
             Receive email notification alerts (when SMTP is enabled)
