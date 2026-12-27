@@ -13,6 +13,12 @@ import { apiRequest } from '../api/client'
 import { useToast } from '../context/ToastContext'
 import { getLocale, t } from '../i18n'
 
+const REVIEW_LABELS = {
+  approved: 'Approved by institute',
+  changes_requested: 'Institute requested changes',
+  rejected: 'Rejected by institute',
+}
+
 export function ApplicationReadinessPage() {
   const { scholarshipId } = useParams()
   const { notify } = useToast()
@@ -437,6 +443,18 @@ export function ApplicationDetailsPage() {
           </form>
 
           <section className="panel">
+            {app.institute_reviews.length > 0 && (
+              <>
+                <h3>{t('Institute review')}</h3>
+                {app.institute_reviews.map((r) => (
+                  <p key={r.id}>
+                    <StatusPill status={REVIEW_LABELS[r.decision]} /> {r.institution} · {formatDate(r.created_at)}
+                    {r.comment && <><br />{r.comment}</>}
+                    {r.changed_since_review && <><br /><small className="muted">{t('You have changed the application since this review.')}</small></>}
+                  </p>
+                ))}
+              </>
+            )}
             <h3>{t('Status History')}</h3>
             {(app.history || []).length === 0 ? (
               <p className="muted">{t('No history entries yet.')}</p>

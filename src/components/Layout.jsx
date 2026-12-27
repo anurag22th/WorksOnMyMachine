@@ -38,6 +38,7 @@ const sidebarGroups = {
     ['Overview', '/admin/dashboard', LayoutDashboard],
     ['Scholarships', '/admin/scholarships', BookOpen],
     ['Students', '/admin/students', Users],
+    ['Application Reviews', '/admin/reviews', FileCheck2],
     ['Notifications', '/admin/notifications', Bell],
     ['Portal Integrations', '/admin/integrations', PlugZap],
     ['Reports & Analytics', '/admin/reports', ChartNoAxesCombined],

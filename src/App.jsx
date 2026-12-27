@@ -22,6 +22,7 @@ import {
   AdminDashboardPage, AdminIntegrationsPage, AdminNotificationsPage, AdminReportsPage,
   AdminScholarshipsPage, AdminStudentsPage, ScholarshipEditorPage,
 } from './pages/AdminPages'
+import { AdminReviewDetailPage, AdminReviewsPage } from './pages/AdminReviewPages'
 import {
   ApiDocsPage, ApiKeysPage, ApiPlaygroundPage, DeveloperOverviewPage,
   IntegrationGuidePage, SandboxPage,
@@ -87,6 +88,8 @@ export default function App() {
       <Route path="/admin/scholarships" element={<ProtectedRoute allowedRoles={['admin']}><AdminScholarshipsPage /></ProtectedRoute>} />
       <Route path="/admin/scholarship-editor" element={<ProtectedRoute allowedRoles={['admin']}><ScholarshipEditorPage /></ProtectedRoute>} />
       <Route path="/admin/scholarship-editor/:id" element={<ProtectedRoute allowedRoles={['admin']}><ScholarshipEditorPage /></ProtectedRoute>} />
+      <Route path="/admin/reviews" element={<ProtectedRoute allowedRoles={['admin']}><AdminReviewsPage /></ProtectedRoute>} />
+      <Route path="/admin/reviews/:id" element={<ProtectedRoute allowedRoles={['admin']}><AdminReviewDetailPage /></ProtectedRoute>} />
       <Route path="/admin/students" element={<ProtectedRoute allowedRoles={['admin']}><AdminStudentsPage /></ProtectedRoute>} />
       <Route path="/admin/notifications" element={<ProtectedRoute allowedRoles={['admin']}><AdminNotificationsPage /></ProtectedRoute>} />
       <Route path="/admin/integrations" element={<ProtectedRoute allowedRoles={['admin']}><AdminIntegrationsPage /></ProtectedRoute>} />

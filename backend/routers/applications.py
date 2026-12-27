@@ -131,6 +131,18 @@ def _build_readiness(db: Session, user: User, scholarship: Scholarship, app: App
     }
 
 
+def serialize_review(app: Application, review) -> dict:
+    return {
+        "id": review.id,
+        "decision": review.decision,
+        "comment": review.comment,
+        "institution": review.institution,
+        "reviewer": review.reviewer.full_name if review.reviewer else None,
+        "created_at": review.created_at.isoformat() if review.created_at else None,
+        "changed_since_review": review.application_version != app.updated_at,
+    }
+
+
 def _serialize_app(app: Application, include_history: bool = False) -> dict:
     try:
         specific_fields = json.loads(app.specific_fields_json or "{}")
@@ -164,6 +176,7 @@ def _serialize_app(app: Application, include_history: bool = False) -> dict:
         "created_at": app.created_at.isoformat() if app.created_at else None,
         "updated_at": app.updated_at.isoformat() if app.updated_at else None,
     }
+    data["institute_reviews"] = [serialize_review(app, r) for r in app.reviews]
     if include_history:
         data["history"] = [
             {

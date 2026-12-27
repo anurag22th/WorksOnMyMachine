@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -15,6 +17,9 @@ os.environ["DATABASE_URL"] = f"sqlite:///{Path(_tmp_dir.name, 'test.db').as_posi
 os.environ["UPLOAD_DIR"] = str(Path(_tmp_dir.name, "uploads"))
 os.environ["APP_ENV"] = "development"
 os.environ["SECRET_KEY"] = "test-secret-key-for-scholarone-suite"
+# Never call real external services, even when .env holds credentials
+for _key in ("GEMINI_API_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"):
+    os.environ[_key] = ""
 
 from backend.main import app  # noqa: E402
 
@@ -308,3 +313,89 @@ def test_google_calendar_sync(client: TestClient, monkeypatch, tmp_path):
 
     assert client.delete("/api/calendar/google", headers=headers).status_code == 200
     assert client.post("/api/calendar/google/sync", headers=headers).status_code == 409
+
+
+def test_assistant_model_fallback_and_follow_up(client: TestClient, monkeypatch):
+    from backend.config import settings
+    from backend.services import assistant
+
+    headers = _login(client, "student@scholarone.demo", "Student@123")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(settings, "GEMINI_MODEL", "retired-model")
+    seen = []
+
+    def fake_gemini(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if "retired-model" in request.url.path:
+            return httpx.Response(404, json={})
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "Answer"}]}}]})
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        assistant.httpx, "AsyncClient",
+        lambda **kw: real_client(transport=httpx.MockTransport(fake_gemini), **kw),
+    )
+
+    r = client.post("/api/assistant/ask", headers=headers, json={"question": "Tell me about INSPIRE"}).json()
+    assert (r["mode"], r["content"]) == ("gemini_grounded", "Answer")
+    assert "test-key" not in str(seen[0].url)
+
+    r = client.post("/api/assistant/ask", headers=headers, json={"question": "How to apply?"}).json()
+    assert "INSPIRE" in r["sources"][0]["name"]
+
+    note = {"name": "note.txt", "mime_type": "text/plain", "data": base64.b64encode(b"hello").decode()}
+    r = client.post("/api/assistant/ask", headers=headers, json={"question": "Read this", "attachments": [note]})
+    assert r.status_code == 200
+    assert json.loads(seen[-1].content)["contents"][-1]["parts"][1]["inlineData"]["mimeType"] == "text/plain"
+
+    pragati = "AICTE Pragati Scholarship for Girl Students"
+    r = client.post("/api/assistant/ask", headers=headers, json={"question": f"@{pragati} how to apply?"}).json()
+    assert [s["name"] for s in r["sources"]] == [pragati]
+
+    fake_pdf = {**note, "mime_type": "application/pdf"}
+    r = client.post("/api/assistant/ask", headers=headers, json={"question": "Read this", "attachments": [fake_pdf]})
+    assert r.status_code == 422
+
+
+def test_institute_review(client: TestClient):
+    student = _login(client, "student@scholarone.demo", "Student@123")
+    admin = _login(client, "admin@scholarone.demo", "Admin@1234")
+    client.put("/api/students/me/profile", headers=student, json={"institution": "Sample College, Pune", "bank_name": "Secret Bank"})
+    app_id = client.post("/api/applications", headers=student, json={"scholarship_id": 2}).json()["id"]
+
+    client.put("/api/admin/institution", headers=admin, json={"institution": "Another College"})
+    assert client.get("/api/admin/reviews", headers=admin).json()["items"] == []
+    assert client.get(f"/api/admin/reviews/{app_id}", headers=admin).status_code == 404
+
+    client.put("/api/admin/institution", headers=admin, json={"institution": "  sample college pune "})
+    assert app_id in [a["id"] for a in client.get("/api/admin/reviews", headers=admin).json()["items"]]
+    form = client.get(f"/api/admin/reviews/{app_id}", headers=admin).json()
+    assert "bank_name" not in form["profile"]
+    assert client.get("/api/admin/reviews", headers=student).status_code == 403
+
+    url = f"/api/admin/reviews/{app_id}"
+    assert client.post(url, headers=admin, json={"decision": "rejected"}).status_code == 422
+    assert client.post(url, headers=admin, json={"decision": "approved", "comment": "Verified"}).status_code == 201
+
+    mine = client.get(f"/api/applications/{app_id}", headers=student).json()
+    review = mine["institute_reviews"][0]
+    assert (review["decision"], review["comment"], review["changed_since_review"]) == ("approved", "Verified", False)
+    assert mine["status"] == "Preparing"  # the portal status is untouched
+
+    client.put(f"/api/applications/{app_id}", headers=student, json={"student_notes": "Edited"})
+    mine = client.get(f"/api/applications/{app_id}", headers=student).json()
+    assert mine["institute_reviews"][0]["changed_since_review"] is True
+
+
+def test_education_history(client: TestClient):
+    student = _login(client, "student@scholarone.demo", "Student@123")
+    url = "/api/students/me/profile"
+    entries = [{"level": "Class 10", "marks_percentage": 91.2, "passing_year": 2023}, {"level": "Class 12"}]
+    assert client.put(url, headers=student, json={"education_history": entries}).status_code == 200
+    saved = client.get(url, headers=student).json()["education_history"]
+    assert [e["level"] for e in saved] == ["Class 10", "Class 12"]
+
+    # Saving other fields leaves the list alone; sending a list replaces it
+    assert len(client.put(url, headers=student, json={"course": "B.Sc"}).json()["education_history"]) == 2
+    assert client.put(url, headers=student, json={"education_history": entries[:1]}).json()["education_history"][0]["passing_year"] == 2023
+    assert client.put(url, headers=student, json={"education_history": [{"level": "Nursery"}]}).status_code == 422

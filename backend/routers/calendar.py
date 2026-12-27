@@ -116,7 +116,8 @@ def google_callback(
         google.connect(user.id, user.email, code)
     except (google.GoogleCalendarError, httpx.HTTPError):
         return back("failed")
-    log_audit(db, user, "google_calendar.connect", "user", str(user.id))
+    log_audit(db, user.id, "google_calendar.connect", "user", user.id)
+    db.commit()
     return back("connected")
 
 

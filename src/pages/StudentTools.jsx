@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight, Award, Bell, CalendarDays, Check, CheckCheck, Download,
-  ExternalLink, Plus, Send, Sparkles, Target, Trash2,
+  ExternalLink, Plus, Send, Sparkles, Target, Trash2, Paperclip, X,
 } from 'lucide-react'
 import { WorkspaceShell } from '../components/Layout'
+import { FormattedText } from '../components/FormattedText'
 import {
   EmptyState, ErrorState, LoadingState, MetricCard, formatDate,
 } from '../components/UI'
@@ -370,12 +371,87 @@ export function ReminderFormPage() {
   )
 }
 
+const ATTACHMENT_TYPES = {
+  pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', txt: 'text/plain',
+}
+const MAX_ATTACHMENTS = 3
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
+
+const readAsBase64 = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader()
+  reader.onload = () => resolve(reader.result.split(',')[1])
+  reader.onerror = () => reject(reader.error)
+  reader.readAsDataURL(file)
+})
+
+const attachmentType = (file) => ATTACHMENT_TYPES[file.name.split('.').pop().toLowerCase()]
+
 export function AssistantPage() {
   const { notify } = useToast()
   const [status, setStatus] = useState(null)
   const [messages, setMessages] = useState([])
   const [question, setQuestion] = useState('')
+  const [files, setFiles] = useState([])
   const [sending, setSending] = useState(false)
+
+  const inputRef = useRef(null)
+  const [scholarshipNames, setScholarshipNames] = useState([])
+  const [mention, setMention] = useState(null) // { start, end, query } while typing after "@"
+  const [highlight, setHighlight] = useState(0)
+
+  useEffect(() => {
+    apiRequest('/api/scholarships?page_size=100')
+      .then((d) => setScholarshipNames((d.items || []).map((s) => s.name)))
+      .catch(() => {})
+  }, [])
+
+  const suggestions = mention
+    ? scholarshipNames.filter((name) => name.toLowerCase().includes(mention.query.toLowerCase())).slice(0, 6)
+    : []
+
+  const trackMention = (value, cursor) => {
+    const before = value.slice(0, cursor)
+    const start = before.lastIndexOf('@')
+    const query = before.slice(start + 1)
+    // Ignore e-mail addresses and names that have already been completed
+    const open = start >= 0 && (start === 0 || /\s/.test(before[start - 1]))
+      && !scholarshipNames.some((name) => query.startsWith(`${name} `))
+    setMention(open ? { start, end: cursor, query } : null)
+    setHighlight(0)
+  }
+
+  const pickMention = (name) => {
+    const head = `${question.slice(0, mention.start)}@${name} `
+    setQuestion(head + question.slice(mention.end).trimStart())
+    setMention(null)
+    requestAnimationFrame(() => {
+      inputRef.current?.focus()
+      inputRef.current?.setSelectionRange(head.length, head.length)
+    })
+  }
+
+  const handleKeyDown = (e) => {
+    if (!suggestions.length || e.nativeEvent.isComposing) return
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const step = e.key === 'ArrowDown' ? 1 : -1
+      setHighlight((highlight + step + suggestions.length) % suggestions.length)
+    } else if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault()
+      pickMention(suggestions[highlight])
+    } else if (e.key === 'Escape') {
+      setMention(null)
+    }
+  }
+
+  const addFiles = (e) => {
+    const picked = Array.from(e.target.files || [])
+    e.target.value = '' // so the same file can be picked again after removal
+    const usable = picked.filter((f) => attachmentType(f) && f.size > 0 && f.size <= MAX_ATTACHMENT_BYTES)
+    if (usable.length < picked.length) notify(t('Only PDF, JPG, PNG, WEBP or TXT files up to 5 MB can be attached.'), 'error')
+    if (files.length + usable.length > MAX_ATTACHMENTS) notify(t('You can attach up to 3 files.'), 'error')
+    setFiles([...files, ...usable].slice(0, MAX_ATTACHMENTS))
+  }
 
   useEffect(() => {
     Promise.all([
@@ -390,15 +466,27 @@ export function AssistantPage() {
   }, [])
 
   const ask = async (text) => {
-    const q = (text ?? question).trim()
+    const sent = files
+    const q = (text ?? question).trim() || (sent.length ? t('Please explain the attached file.') : '')
     if (!q) return
     setSending(true)
     setQuestion('')
-    setMessages((prev) => [...prev, { id: `tmp-${Date.now()}`, role: 'user', content: q, sources: [] }])
+    setFiles([])
+    setMention(null)
+    const id = `tmp-${Date.now()}`
+    const content = [q, ...sent.map((f) => `📎 ${f.name}`)].join('\n')
+    setMessages((prev) => [...prev, { id, role: 'user', content, sources: [] }])
     try {
-      const reply = await apiRequest('/api/assistant/ask', { method: 'POST', body: { question: q } })
+      const attachments = await Promise.all(sent.map(async (f) => ({
+        name: f.name, mime_type: attachmentType(f), data: await readAsBase64(f),
+      })))
+      const reply = await apiRequest('/api/assistant/ask', { method: 'POST', body: { question: q, attachments } })
       setMessages((prev) => [...prev, reply])
     } catch (e) {
+      // Give the question and files back so they can be corrected and resent
+      setMessages((prev) => prev.filter((m) => m.id !== id))
+      setQuestion(q)
+      setFiles(sent)
       notify(e.message, 'error')
     } finally {
       setSending(false)
@@ -445,7 +533,7 @@ export function AssistantPage() {
             <div className="chat-thread">
               {messages.map((m) => (
                 <div className={`chat-bubble ${m.role === 'user' ? 'bubble-user' : 'bubble-ai'}`} key={m.id}>
-                  <div className="bubble-text">{m.content}</div>
+                  <div className="bubble-text">{m.role === 'user' ? m.content : <FormattedText text={m.content} />}</div>
                   {m.sources && m.sources.length > 0 && (
                     <div className="bubble-sources">
                       <small>{t('Grounded sources:')}</small>
@@ -461,14 +549,55 @@ export function AssistantPage() {
             </div>
           )}
 
+          {files.length > 0 && (
+            <div className="chat-attachments">
+              {files.map((f, i) => (
+                <span className="attachment-chip" key={`${f.name}-${i}`}>
+                  <Paperclip size={12} /> {f.name}
+                  <button type="button" onClick={() => setFiles(files.filter((_, n) => n !== i))} aria-label={t('Remove file')} title={t('Remove file')}>
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
+              <small>{t('Attached files are sent to Google Gemini to answer your question. They are not saved.')}</small>
+            </div>
+          )}
+
           <form className="chat-input" onSubmit={(e) => { e.preventDefault(); ask() }}>
+            {suggestions.length > 0 && (
+              <ul className="mention-list" role="listbox" id="mention-list">
+                {suggestions.map((name, i) => (
+                  <li
+                    key={name}
+                    id={`mention-${i}`}
+                    role="option"
+                    aria-selected={i === highlight}
+                    // mousedown fires before the input loses focus
+                    onMouseDown={(e) => { e.preventDefault(); pickMention(name) }}
+                    onMouseEnter={() => setHighlight(i)}
+                  >
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <label className="chat-attach" title={t('Attach files')}>
+              <Paperclip size={16} />
+              <input type="file" hidden multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt" onChange={addFiles} disabled={sending} aria-label={t('Attach files')} />
+            </label>
             <input
               value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder={t('Ask about eligibility criteria, required documents, or deadlines...')}
+              ref={inputRef}
+              onChange={(e) => { setQuestion(e.target.value); trackMention(e.target.value, e.target.selectionStart) }}
+              onKeyDown={handleKeyDown}
+              onBlur={() => setMention(null)}
+              aria-controls="mention-list"
+              aria-activedescendant={suggestions.length ? `mention-${highlight}` : undefined}
+              autoComplete="off"
+              placeholder={t('Ask a question, or type @ to pick a scholarship...')}
               disabled={sending}
             />
-            <button className="btn btn-primary btn-small" disabled={sending || !question.trim()}>
+            <button className="btn btn-primary btn-small" disabled={sending || (!question.trim() && !files.length)}>
               <Send size={15} /> {sending ? '...' : t('Ask')}
             </button>
           </form>

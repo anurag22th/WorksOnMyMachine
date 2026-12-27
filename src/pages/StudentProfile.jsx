@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Bell, Check, Save, ShieldCheck } from 'lucide-re
 import { WorkspaceShell } from '../components/Layout'
 import { ErrorState, LoadingState, StatusPill, formatDate } from '../components/UI'
 import { apiRequest } from '../api/client'
+import { EducationEditor, EducationList, educationPayload } from '../components/Education'
 import { DISTRICTS_BY_STATE, STATES } from '../data/indiaDistricts'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -55,7 +56,7 @@ export function ProfileSetupPage() {
     course: form.course || null,
     institution: form.institution || null,
     academic_year: form.academic_year || null,
-    previous_exam: form.previous_exam || null,
+    education_history: educationPayload(form.education_history),
     marks_percentage: form.marks_percentage !== '' && form.marks_percentage !== null && form.marks_percentage !== undefined ? Number(form.marks_percentage) : null,
     cgpa: form.cgpa !== '' && form.cgpa !== null && form.cgpa !== undefined ? Number(form.cgpa) : null,
     family_income_annual: form.family_income_annual !== '' && form.family_income_annual !== null && form.family_income_annual !== undefined ? Math.round(Number(form.family_income_annual)) : null,
@@ -77,6 +78,7 @@ export function ProfileSetupPage() {
   const contactError = () => {
     if (form.contact_email?.trim() && !isValidEmail(form.contact_email)) return EMAIL_ERROR
     if (form.phone?.trim() && !isValidPhone(form.phone)) return PHONE_ERROR
+    if (educationPayload(form.education_history).some((e) => !e.level)) return t('Choose a level for each education entry.')
     return ''
   }
 
@@ -196,6 +198,8 @@ export function ProfileSetupPage() {
           )}
 
           {step === 2 && (
+            <>
+            <h4>{t('Current education')}</h4>
             <div className="form-grid">
               <label>{t('Current education level')}
                 <select value={form.education_level || ''} onChange={(e) => update('education_level', e.target.value)}>
@@ -211,10 +215,11 @@ export function ProfileSetupPage() {
               <label>{t('Course / Stream')}<input value={form.course || ''} onChange={(e) => update('course', e.target.value)} placeholder={t('e.g. B.Sc Computer Science, B.Tech')} /></label>
               <label className="span-2">{t('Institution name')}<input value={form.institution || ''} onChange={(e) => update('institution', e.target.value)} placeholder={t('School / College / University')} /></label>
               <label>{t('Academic year')}<input value={form.academic_year || ''} onChange={(e) => update('academic_year', e.target.value)} placeholder={t('e.g. First Year / 2026-27')} /></label>
-              <label>{t('Previous qualifying examination')}<input value={form.previous_exam || ''} onChange={(e) => update('previous_exam', e.target.value)} placeholder={t('e.g. Class 12 CBSE / Semester 2')} /></label>
               <label>{t('Marks / Percentage (0–100)')}<input type="number" step="0.1" min="0" max="100" value={form.marks_percentage ?? ''} onChange={(e) => update('marks_percentage', e.target.value)} placeholder={t('e.g. 86.5')} /></label>
               <label>{t('CGPA (0–10, optional)')}<input type="number" step="0.01" min="0" max="10" value={form.cgpa ?? ''} onChange={(e) => update('cgpa', e.target.value)} placeholder={t('e.g. 8.4')} /></label>
             </div>
+            <EducationEditor entries={form.education_history} onChange={(list) => update('education_history', list)} />
+            </>
           )}
 
           {step === 3 && (
@@ -298,6 +303,7 @@ export function ProfileSetupPage() {
                 <p><b>{t('Course:')}</b> {form.course || '—'}</p>
                 <p><b>{t('Institution:')}</b> {form.institution || '—'}</p>
                 <p><b>{t('Marks / CGPA:')}</b> {form.marks_percentage ?? '—'}% {form.cgpa ? `/ ${form.cgpa} CGPA` : ''}</p>
+                <EducationList entries={form.education_history} />
               </div>
               <div>
                 <h4>{t('Financial & Eligibility')}</h4>
@@ -395,6 +401,7 @@ export function StudentProfilePage() {
               <p><b>{t('Course:')}</b> {profile.course || '—'}</p>
               <p><b>{t('Institution:')}</b> {profile.institution || '—'}</p>
               <p><b>{t('Marks / CGPA:')}</b> {profile.marks_percentage ?? '—'}% {profile.cgpa ? `/ ${profile.cgpa}` : ''}</p>
+              <EducationList entries={profile.education_history} />
             </div>
             <div>
               <h4>{t('Eligibility Details')}</h4>
