@@ -3,7 +3,9 @@ from __future__ import annotations
 import os
 import tempfile
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -259,3 +261,50 @@ def test_rbac_admin_and_developer(client: TestClient):
     # Revoke key
     assert client.delete(f"/api/developer/keys/{key_id}", headers=dev_headers).status_code == 200
     assert client.post("/api/eligibility/check", json={"scholarship_id": 1}, headers={"X-API-Key": raw_key}).status_code == 401
+
+
+def test_google_calendar_sync(client: TestClient, monkeypatch, tmp_path):
+    from backend.config import settings
+    from backend.services import google_calendar as google
+
+    headers = _login(client, "student@scholarone.demo", "Student@123")
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", "")
+    assert client.get("/api/calendar/google/connect", headers=headers).status_code == 503
+
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", "test-id")
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", "test-secret")
+    monkeypatch.setattr(settings, "GOOGLE_TOKEN_DIR", tmp_path)
+    calls = []
+
+    def fake_google(request: httpx.Request) -> httpx.Response:
+        calls.append(request.method)
+        if request.url.host == "oauth2.googleapis.com":
+            return httpx.Response(200, json={"access_token": "a", "refresh_token": "r"})
+        return httpx.Response(204 if request.method == "DELETE" else 200, json={})
+
+    fake = httpx.Client(transport=httpx.MockTransport(fake_google))
+    real_client = httpx.Client
+    monkeypatch.setattr(google.httpx, "post", fake.post)
+    monkeypatch.setattr(google.httpx, "Client", lambda **kw: real_client(transport=httpx.MockTransport(fake_google), **kw))
+
+    # A callback without the matching browser cookie is refused
+    state = google.make_state(1)
+    client.cookies.clear()
+    r = client.get("/api/calendar/google/callback", params={"code": "c", "state": state}, follow_redirects=False)
+    assert r.headers["location"].endswith("google=failed")
+
+    auth_url = client.get("/api/calendar/google/connect", headers=headers).json()["auth_url"]
+    state = parse_qs(urlparse(auth_url).query)["state"][0]
+    r = client.get("/api/calendar/google/callback", params={"code": "c", "state": state}, follow_redirects=False)
+    assert r.headers["location"].endswith("google=connected")
+
+    reminder = client.post("/api/calendar/reminders", headers=headers, json={"title": "Gather papers", "event_date": "2027-01-10"})
+    first = client.post("/api/calendar/google/sync", headers=headers).json()
+    assert first["synced"] >= 1
+
+    client.delete(f"/api/calendar/reminders/{reminder.json()['id']}", headers=headers)
+    second = client.post("/api/calendar/google/sync", headers=headers).json()
+    assert second == {"synced": first["synced"] - 1, "removed": 1}
+
+    assert client.delete("/api/calendar/google", headers=headers).status_code == 200
+    assert client.post("/api/calendar/google/sync", headers=headers).status_code == 409

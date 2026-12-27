@@ -7,4 +7,5 @@ dist/
 __pycache__/
 *.pyc
 .venv/
+backend/google_tokens/
 venv/

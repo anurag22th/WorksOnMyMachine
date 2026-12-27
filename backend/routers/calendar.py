@@ -1,18 +1,23 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import Response
+import httpx
+from fastapi import APIRouter, Cookie, Depends, HTTPException, status
+from fastapi.responses import RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from backend.config import settings
 from backend.database import get_db
-from backend.models import CalendarReminder, SavedScholarship, Scholarship, User
+from backend.models import Application, CalendarReminder, SavedScholarship, Scholarship, User
 from backend.schemas import ReminderIn
-from backend.security import get_current_user
+from backend.security import get_current_user, log_audit
+from backend.services import google_calendar as google
 
 router = APIRouter(prefix="/api/calendar", tags=["Calendar & Reminders"])
+
+STATE_COOKIE = "google_oauth_state"
 
 
 @router.get("/events")
@@ -59,20 +64,99 @@ def list_events(user: User = Depends(get_current_user), db: Session = Depends(ge
         })
 
     events.sort(key=lambda e: e["event_date"])
-    google_configured = bool(settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET)
+    configured = google.is_configured()
+    connected = configured and google.load_link(user.id, user.email) is not None
+    if not configured:
+        message = "Google Calendar is not set up on this server. You can download an .ics file and import it into Google Calendar."
+    elif connected:
+        message = "Google Calendar is connected. Sync to send your saved deadlines and reminders."
+    else:
+        message = "Connect your Google account to add your saved deadlines and reminders to Google Calendar."
     return {
         "items": events,
         "reminders_count": len(reminders),
-        "google_calendar": {
-            "configured": google_configured,
-            "status": "oauth_ready" if google_configured else "credentials_required",
-            "message": (
-                "Google OAuth credentials are configured."
-                if google_configured
-                else "Google Calendar OAuth is not configured on this server. You can use the built-in calendar and download an .ics file to import into Google Calendar."
-            ),
-        },
+        "google_calendar": {"configured": configured, "connected": connected, "message": message},
     }
+
+
+def _require_google() -> None:
+    if not google.is_configured():
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Google Calendar is not set up on this server.")
+
+
+@router.get("/google/connect")
+def google_connect(response: Response, user: User = Depends(get_current_user)):
+    _require_google()
+    state = google.make_state(user.id)
+    # The cookie ties the callback to the browser that started the flow.
+    response.set_cookie(STATE_COOKIE, state, max_age=google.STATE_TTL_SECONDS, httponly=True, samesite="lax")
+    return {"auth_url": google.authorization_url(state)}
+
+
+@router.get("/google/callback")
+def google_callback(
+    code: Optional[str] = None,
+    state: Optional[str] = None,
+    error: Optional[str] = None,
+    google_oauth_state: Optional[str] = Cookie(default=None),
+    db: Session = Depends(get_db),
+):
+    def back(result: str) -> RedirectResponse:
+        redirect = RedirectResponse(url=f"/student/calendar?google={result}")
+        redirect.delete_cookie(STATE_COOKIE)
+        return redirect
+
+    if error or not code or not state or state != google_oauth_state or not google.is_configured():
+        return back("failed")
+    user_id = google.read_state(state)
+    user = db.query(User).filter(User.id == user_id).first() if user_id else None
+    if not user:
+        return back("failed")
+    try:
+        google.connect(user.id, user.email, code)
+    except (google.GoogleCalendarError, httpx.HTTPError):
+        return back("failed")
+    log_audit(db, user, "google_calendar.connect", "user", str(user.id))
+    return back("connected")
+
+
+@router.post("/google/sync")
+def google_sync(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    _require_google()
+    wanted = {r.scholarship_id for r in db.query(SavedScholarship).filter(SavedScholarship.user_id == user.id)}
+    wanted |= {a.scholarship_id for a in db.query(Application).filter(Application.user_id == user.id)}
+    events = [
+        {
+            "key": f"deadline-{s.id}",
+            "title": f"Deadline: {s.name}",
+            "date": s.application_end_date,
+            "description": f"Provider: {s.provider}. Verify on the official portal: {s.official_url}",
+        }
+        for s in db.query(Scholarship).filter(Scholarship.status == "published", Scholarship.id.in_(wanted))
+        if s.application_end_date
+    ]
+    events += [
+        {
+            "key": f"reminder-{r.id}",
+            "title": r.title,
+            "date": r.event_date,
+            "description": r.description or "ScholarOne personal reminder",
+        }
+        for r in db.query(CalendarReminder).filter(CalendarReminder.user_id == user.id)
+    ]
+    try:
+        return google.sync(user.id, user.email, events)
+    except google.ReconnectRequired:
+        google.delete_link(user.id)
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Please connect Google Calendar again.")
+    except (google.GoogleCalendarError, httpx.HTTPError):
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Google Calendar could not be reached. Please try again.")
+
+
+@router.delete("/google")
+def google_disconnect(user: User = Depends(get_current_user)):
+    google.disconnect(user.id, user.email)
+    return {"connected": False}
 
 
 @router.post("/reminders", status_code=status.HTTP_201_CREATED)

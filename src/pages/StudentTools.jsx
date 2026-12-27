@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight, Award, Bell, CalendarDays, Check, CheckCheck, Download,
   ExternalLink, Plus, Send, Sparkles, Target, Trash2,
@@ -143,6 +143,45 @@ export function CalendarPage() {
     }
   }
 
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [busy, setBusy] = useState(false)
+  const googleResult = searchParams.get('google')
+
+  useEffect(() => {
+    if (!googleResult) return
+    if (googleResult === 'connected') notify('Google Calendar connected.')
+    else notify('Google Calendar was not connected. Please try again.', 'error')
+    setSearchParams({}, { replace: true })
+  }, [googleResult])
+
+  const runGoogle = async (action) => {
+    setBusy(true)
+    try {
+      await action()
+    } catch (e) {
+      notify(e.message, 'error')
+      load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const connectGoogle = () => runGoogle(async () => {
+    const res = await apiRequest('/api/calendar/google/connect')
+    window.location.assign(res.auth_url)
+  })
+
+  const syncGoogle = () => runGoogle(async () => {
+    const res = await apiRequest('/api/calendar/google/sync', { method: 'POST' })
+    notify(`Synced ${res.synced} event(s) to Google Calendar.`)
+  })
+
+  const disconnectGoogle = () => runGoogle(async () => {
+    await apiRequest('/api/calendar/google', { method: 'DELETE' })
+    notify('Google Calendar disconnected.')
+    await load()
+  })
+
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth()
   const firstDay = (new Date(year, month, 1).getDay() + 6) % 7 // Mon=0
@@ -207,8 +246,20 @@ export function CalendarPage() {
           <div className="calendar-side">
             {gcal && (
               <section className="panel">
-                <h3>External Calendar Sync</h3>
+                <h3>Google Calendar</h3>
                 <p className="muted" style={{ marginTop: 6 }}>{gcal.message}</p>
+                {gcal.configured && (
+                  <div className="btn-row" style={{ marginTop: 12 }}>
+                    {gcal.connected ? (
+                      <>
+                        <button className="btn btn-primary btn-small" disabled={busy} onClick={syncGoogle}>Sync now</button>
+                        <button className="btn btn-outline btn-small" disabled={busy} onClick={disconnectGoogle}>Disconnect</button>
+                      </>
+                    ) : (
+                      <button className="btn btn-primary btn-small" disabled={busy} onClick={connectGoogle}>Connect Google Calendar</button>
+                    )}
+                  </div>
+                )}
                 <button
                   className="btn btn-outline btn-small"
                   style={{ marginTop: 12 }}

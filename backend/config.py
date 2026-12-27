@@ -47,6 +47,11 @@ class Settings:
     # Optional external OAuth / SMTP configuration (honest unavailable states when unset)
     GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "").strip()
     GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+    # Goes through the Vite proxy so the browser stays on the frontend origin
+    GOOGLE_REDIRECT_URI: str = os.getenv(
+        "GOOGLE_REDIRECT_URI", "http://localhost:5173/api/calendar/google/callback"
+    ).strip()
+    GOOGLE_TOKEN_DIR: Path = Path(os.getenv("GOOGLE_TOKEN_DIR", str(BASE_DIR / "google_tokens"))).resolve()
     SMTP_HOST: str = os.getenv("SMTP_HOST", "").strip()
 
     def ensure_dirs(self) -> None:
