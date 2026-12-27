@@ -96,6 +96,15 @@ Create a `.env` file in the project root if you want to customize settings (it i
 
 Sync is one-way (ScholarOne to Google) and covers deadlines of saved or started scholarships plus your reminders. While the consent screen is in Testing mode, Google expires the connection after 7 days.
 
+## Institute Admins
+Each admin sees only the students whose profile institution matches the institute assigned to that admin (ignoring capitals and punctuation). Admins cannot change the assignment; set it on the server:
+
+```bash
+python -m backend.assign_institute admin@scholarone.demo "College name"
+```
+
+An admin with no assigned institute sees no students. The demo admin starts with `Savitribai Phule Pune University (Sample)`.
+
 ## Transparency & External Integrations
 - **NSP / MahaDBT**: Official submission and verification APIs require government authorization. ScholarOne provides modular sandbox adapters returning mock payloads clearly tagged `is_sandbox: true` and never scrapes portals or claims unverified submissions.
 - **Scholarship Dates & Amounts**: Reference cycle values are seeded for demonstration and linked to real official portal domains (`scholarships.gov.in`, `online-inspire.gov.in`, `mahadbt.maharashtra.gov.in`). Always verify current criteria and deadlines on the official portal.

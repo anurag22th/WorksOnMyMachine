@@ -272,10 +272,6 @@ class NotificationCreateIn(BaseModel):
     is_published: bool = True
 
 
-class AdminInstitutionIn(BaseModel):
-    institution: str = Field(..., min_length=2, max_length=255)
-
-
 class ApplicationReviewIn(BaseModel):
     decision: str = Field(..., pattern="^(approved|changes_requested|rejected)$")
     comment: Optional[str] = Field(default=None, max_length=2000)

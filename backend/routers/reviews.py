@@ -2,14 +2,13 @@
 from __future__ import annotations
 
 import json
-import re
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.models import (
-    AdminInstitution,
     Application,
     ApplicationReview,
     Notification,
@@ -18,8 +17,10 @@ from backend.models import (
     User,
 )
 from backend.routers.applications import serialize_review
-from backend.schemas import AdminInstitutionIn, ApplicationReviewIn
+from backend.routers.documents import _safe_doc_path
+from backend.schemas import ApplicationReviewIn
 from backend.security import log_audit, require_roles
+from backend.services.institute import institute_student_ids, institution_of
 from backend.services.profile import serialize_profile
 
 router = APIRouter(prefix="/api/admin", tags=["Institute Reviews"])
@@ -31,30 +32,25 @@ DECISION_LABELS = {
 }
 
 
-def _normalize(name: str | None) -> str:
-    """Compare institute names ignoring case, punctuation and spacing."""
-    return " ".join(re.findall(r"\w+", (name or "").casefold()))
-
-
-def _institution_of(db: Session, admin: User) -> str | None:
-    row = db.get(AdminInstitution, admin.id)
-    return row.institution if row else None
-
-
-def _institute_students(db: Session, institution: str | None) -> dict[int, StudentProfile]:
-    wanted = _normalize(institution)
-    if not wanted:
-        return {}
-    return {p.user_id: p for p in db.query(StudentProfile).all() if _normalize(p.institution) == wanted}
-
-
-def _reviewable_application(db: Session, admin: User, application_id: int):
-    students = _institute_students(db, _institution_of(db, admin))
+def _reviewable_application(db: Session, admin: User, application_id: int) -> Application:
     app = db.get(Application, application_id)
     # Same response for "missing" and "another institute", so ids reveal nothing
-    if not app or app.user_id not in students or app.status == "Draft":
+    if not app or app.user_id not in institute_student_ids(db, admin) or app.status == "Draft":
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Application not found for your institute.")
-    return app, students[app.user_id]
+    return app
+
+
+def _reviewable_documents(db: Session, app: Application) -> list[StudentDocument]:
+    """The student's uploads that belong to this application, and nothing else from the vault."""
+    wanted = {rd.document_type.lower() for rd in app.scholarship.required_documents}
+    return [
+        doc for doc in db.query(StudentDocument).filter(StudentDocument.user_id == app.user_id)
+        if doc.category.lower() in wanted or doc.id == app.evidence_document_id
+    ]
+
+
+def _file_info(doc: StudentDocument) -> dict:
+    return {"id": doc.id, "title": doc.title, "filename": doc.original_filename, "mime_type": doc.mime_type}
 
 
 def _summary(app: Application) -> dict:
@@ -70,33 +66,14 @@ def _summary(app: Application) -> dict:
 
 @router.get("/institution")
 def get_institution(admin: User = Depends(require_roles("admin")), db: Session = Depends(get_db)):
-    names = {p.institution.strip() for p in db.query(StudentProfile).all() if (p.institution or "").strip()}
-    return {"institution": _institution_of(db, admin), "known_institutions": sorted(names)}
-
-
-@router.put("/institution")
-def set_institution(
-    payload: AdminInstitutionIn,
-    admin: User = Depends(require_roles("admin")),
-    db: Session = Depends(get_db),
-):
-    name = payload.institution.strip()
-    if not _normalize(name):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Enter the institute name.")
-    row = db.get(AdminInstitution, admin.id)
-    if row:
-        row.institution = name
-    else:
-        db.add(AdminInstitution(user_id=admin.id, institution=name))
-    log_audit(db, admin.id, "admin.institution_set", "user", admin.id, {"institution": name})
-    db.commit()
-    return {"institution": name}
+    # Read only: assigned on the server with backend/assign_institute.py
+    return {"institution": institution_of(db, admin)}
 
 
 @router.get("/reviews")
 def list_reviewable(admin: User = Depends(require_roles("admin")), db: Session = Depends(get_db)):
-    institution = _institution_of(db, admin)
-    students = _institute_students(db, institution)
+    institution = institution_of(db, admin)
+    students = institute_student_ids(db, admin)
     apps = (
         db.query(Application)
         .filter(Application.user_id.in_(students), Application.status != "Draft")
@@ -112,10 +89,9 @@ def get_review_form(
     admin: User = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ):
-    app, profile = _reviewable_application(db, admin, application_id)
-    uploads: dict[str, list[str]] = {}
-    for doc in db.query(StudentDocument).filter(StudentDocument.user_id == app.user_id):
-        uploads.setdefault(doc.category.lower(), []).append(doc.title)
+    app = _reviewable_application(db, admin, application_id)
+    profile = db.query(StudentProfile).filter(StudentProfile.user_id == app.user_id).first()
+    uploads = _reviewable_documents(db, app)
     try:
         values = json.loads(app.specific_fields_json or "{}")
         schema = json.loads(app.scholarship.specific_fields_schema or "[]")
@@ -133,12 +109,33 @@ def get_review_form(
             {
                 "label": rd.label,
                 "is_mandatory": rd.is_mandatory,
-                "uploads": uploads.get(rd.document_type.lower(), []),
+                "uploads": [_file_info(d) for d in uploads if d.category.lower() == rd.document_type.lower()],
             }
             for rd in app.scholarship.required_documents
         ],
+        "submission_proof": next((_file_info(d) for d in uploads if d.id == app.evidence_document_id), None),
         "reviews": [serialize_review(app, r) for r in app.reviews],
     }
+
+
+@router.get("/reviews/{application_id}/documents/{document_id}")
+def get_review_document(
+    application_id: int,
+    document_id: int,
+    admin: User = Depends(require_roles("admin")),
+    db: Session = Depends(get_db),
+):
+    app = _reviewable_application(db, admin, application_id)
+    doc = next((d for d in _reviewable_documents(db, app) if d.id == document_id), None)
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found for this application.")
+    path = _safe_doc_path(doc.stored_filename)
+    if not path.exists():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file is missing on server.")
+    log_audit(db, admin.id, "document.review_view", "student_document", doc.id, {"application_id": app.id})
+    db.commit()
+    return FileResponse(path=str(path), media_type=doc.mime_type, filename=doc.original_filename,
+                        content_disposition_type="inline")
 
 
 @router.post("/reviews/{application_id}", status_code=status.HTTP_201_CREATED)
@@ -148,11 +145,11 @@ def submit_review(
     admin: User = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ):
-    app, _profile = _reviewable_application(db, admin, application_id)
+    app = _reviewable_application(db, admin, application_id)
     review = ApplicationReview(
         application_id=app.id,
         reviewer_id=admin.id,
-        institution=_institution_of(db, admin),
+        institution=institution_of(db, admin),
         decision=payload.decision,
         comment=(payload.comment or "").strip() or None,
         application_version=app.updated_at,

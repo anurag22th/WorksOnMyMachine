@@ -243,3 +243,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .education-editor h4, .education-editor p { margin: 0; }
 .education-card { width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 12px; box-sizing: border-box; }
 .education-remove { justify-self: start; align-self: end; }
+
+/* Institute review documents */
+.review-doc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: 12px; }
+.review-preview { grid-column: 1 / -1; }

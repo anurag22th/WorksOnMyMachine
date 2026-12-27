@@ -25,6 +25,7 @@ from backend.models import (
 from backend.routers.scholarships import serialize_scholarship
 from backend.schemas import AdminUserUpdateIn, NotificationCreateIn, ScholarshipIn
 from backend.security import log_audit, require_roles
+from backend.services.institute import institute_student_ids
 from backend.services.integrations import list_adapters_status
 
 router = APIRouter(prefix="/api/admin", tags=["Admin Panel"])
@@ -41,7 +42,8 @@ def admin_dashboard(
     db: Session = Depends(get_db),
 ):
     today_iso = date.today().isoformat()
-    total_students = db.query(User).filter(User.role == "student").count()
+    students = institute_student_ids(db, admin)
+    total_students = len(students)
     total_scholarships = db.query(Scholarship).count()
     active_scholarships = db.query(Scholarship).filter(Scholarship.status == "published").count()
     draft_scholarships = db.query(Scholarship).filter(Scholarship.status == "draft").count()
@@ -50,11 +52,12 @@ def admin_dashboard(
         Scholarship.application_end_date.isnot(None),
         Scholarship.application_end_date >= today_iso,
     ).count()
-    total_applications = db.query(Application).count()
+    applications = db.query(Application).filter(Application.user_id.in_(students)).all()
+    total_applications = len(applications)
 
-    recent_logs = db.query(AuditLog).order_by(AuditLog.created_at.desc()).limit(15).all()
+    recent_logs = db.query(AuditLog).filter(AuditLog.actor_id.in_(students | {admin.id})).order_by(AuditLog.created_at.desc()).limit(15).all()
     apps_by_status: dict[str, int] = {}
-    for a in db.query(Application).all():
+    for a in applications:
         apps_by_status[a.status] = apps_by_status.get(a.status, 0) + 1
 
     sch_by_category: dict[str, int] = {}
@@ -262,7 +265,7 @@ def admin_list_students(
     db: Session = Depends(get_db),
 ):
     """Returns student account & completion summaries WITHOUT exposing sensitive bank/disability/private document files."""
-    query = db.query(User).filter(User.role == "student")
+    query = db.query(User).filter(User.id.in_(institute_student_ids(db, admin)))
     if q and q.strip():
         like = f"%{q.strip()}%"
         query = query.filter(or_(User.full_name.ilike(like), User.email.ilike(like)))
@@ -296,7 +299,7 @@ def admin_update_user(
     db: Session = Depends(get_db),
 ):
     target = db.query(User).filter(User.id == user_id).first()
-    if not target:
+    if not target or target.id not in institute_student_ids(db, admin):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
     if payload.is_active is not None:
         target.is_active = payload.is_active
@@ -312,7 +315,10 @@ def admin_list_notifications(
     admin: User = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ):
-    rows = db.query(Notification).order_by(Notification.created_at.desc()).limit(100).all()
+    students = institute_student_ids(db, admin)
+    rows = db.query(Notification).filter(
+        or_(Notification.user_id.is_(None), Notification.user_id.in_(students))
+    ).order_by(Notification.created_at.desc()).limit(100).all()
     return {
         "items": [
             {
@@ -336,6 +342,8 @@ def admin_create_notification(
     admin: User = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ):
+    if payload.user_id is not None and payload.user_id not in institute_student_ids(db, admin):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
     n = Notification(
         user_id=payload.user_id,
         title=payload.title.strip(),
@@ -360,7 +368,7 @@ def admin_delete_notification(
     db: Session = Depends(get_db),
 ):
     n = db.query(Notification).filter(Notification.id == notification_id).first()
-    if not n:
+    if not n or (n.user_id is not None and n.user_id not in institute_student_ids(db, admin)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found.")
     db.delete(n)
     log_audit(db, admin.id, "notification.delete", "notification", notification_id)

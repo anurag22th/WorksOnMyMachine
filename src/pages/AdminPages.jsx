@@ -460,7 +460,7 @@ export function AdminStudentsPage() {
       type="admin"
       eyebrow="STUDENT RECORDS"
       title="Students"
-      subtitle="Search student accounts and profile completion summaries. Sensitive bank/disability fields and private vault files are withheld."
+      subtitle="Search students of your institute and their profile completion summaries. Sensitive bank/disability fields and private vault files are withheld."
     >
       <div className="filter-bar panel">
         <div className="searchbar"><Search size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search student name or email..." /></div>
