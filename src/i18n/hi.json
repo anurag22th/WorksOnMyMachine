@@ -750,5 +750,12 @@
  "Official and institute dates": "आधिकारिक और संस्थान की तिथियाँ",
  "Institute": "संस्थान",
  "institute deadline": "संस्थान की अंतिम तिथि",
- "Institute deadline: ": "संस्थान की अंतिम तिथि: "
+ "Institute deadline: ": "संस्थान की अंतिम तिथि: ",
+ "Read aloud": "पढ़कर सुनाएँ",
+ "Stop": "रोकें",
+ "Speak your question": "अपना सवाल बोलें",
+ "Stop listening": "सुनना बंद करें",
+ "Listening...": "सुन रहा है...",
+ "Allow microphone access in your browser to speak your question.": "सवाल बोलने के लिए ब्राउज़र में माइक्रोफ़ोन की अनुमति दें।",
+ "Voice input is not working right now. Please type your question.": "आवाज़ से इनपुट अभी काम नहीं कर रहा है। कृपया अपना सवाल टाइप करें।"
 }

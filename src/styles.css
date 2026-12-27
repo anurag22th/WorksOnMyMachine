@@ -252,3 +252,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .institute-deadline { color: #9a6a14; }
 .span-all { grid-column: 1 / -1; }
 .data-table input { width: 100%; min-width: 130px; }
+
+/* Assistant voice */
+.chat-mic { display: grid; place-items: center; width: 32px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.chat-mic.listening { background: #fde8e8; color: #c0392b; }
+.bubble-speak { display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 7px; background: none; color: var(--muted); font-size: 10px; cursor: pointer; }

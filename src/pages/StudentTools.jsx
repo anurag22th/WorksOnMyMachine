@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight, Award, Bell, CalendarDays, Check, CheckCheck, Download,
-  ExternalLink, Plus, Send, Sparkles, Target, Trash2, Paperclip, X,
+  ExternalLink, Plus, Send, Sparkles, Target, Trash2, Paperclip, X, Mic, Square, Volume2,
 } from 'lucide-react'
 import { WorkspaceShell } from '../components/Layout'
 import { FormattedText } from '../components/FormattedText'
@@ -11,6 +11,7 @@ import {
 } from '../components/UI'
 import { apiRequest, downloadProtectedFile } from '../api/client'
 import { useToast } from '../context/ToastContext'
+import { Recognition, canSpeak, speak, stopSpeaking } from '../utils/speech'
 import { getLocale, t } from '../i18n'
 
 export function NotificationsPage() {
@@ -394,6 +395,11 @@ export function AssistantPage() {
   const [files, setFiles] = useState([])
   const [sending, setSending] = useState(false)
 
+  const [listening, setListening] = useState(false)
+  const [speakingId, setSpeakingId] = useState(null)
+  const recognitionRef = useRef(null)
+  const speakingRef = useRef(null)
+
   const inputRef = useRef(null)
   const [scholarshipNames, setScholarshipNames] = useState([])
   const [mention, setMention] = useState(null) // { start, end, query } while typing after "@"
@@ -444,6 +450,75 @@ export function AssistantPage() {
     }
   }
 
+  // Leaving the page turns the microphone and the voice off
+  useEffect(() => () => {
+    recognitionRef.current?.abort()
+    stopSpeaking()
+  }, [])
+
+  const stopReading = () => {
+    speakingRef.current = null
+    setSpeakingId(null)
+    stopSpeaking()
+  }
+
+  const toggleRead = (message) => {
+    if (speakingRef.current === message.id) {
+      stopReading()
+      return
+    }
+    speakingRef.current = message.id
+    setSpeakingId(message.id)
+    speak(message.content, getLocale(), () => {
+      // Ignore callbacks from a reply that was interrupted by another one
+      if (speakingRef.current !== message.id) return
+      speakingRef.current = null
+      setSpeakingId(null)
+    })
+  }
+
+  const stopListening = () => {
+    const recognition = recognitionRef.current
+    recognitionRef.current = null
+    recognition?.abort()
+    setListening(false)
+  }
+
+  const toggleListening = () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop() // keeps what was heard so far
+      return
+    }
+    stopReading() // otherwise the microphone hears the reply being read
+    setMention(null)
+    const recognition = new Recognition()
+    recognition.lang = getLocale()
+    recognition.interimResults = true
+    recognition.continuous = true
+    const typed = question.trim()
+    recognition.onresult = (e) => {
+      const heard = Array.from(e.results, (r) => r[0].transcript).join('').trim()
+      setQuestion([typed, heard].filter(Boolean).join(' '))
+    }
+    recognition.onerror = (e) => {
+      if (e.error === 'aborted' || e.error === 'no-speech') return
+      notify(e.error === 'not-allowed' || e.error === 'service-not-allowed'
+        ? t('Allow microphone access in your browser to speak your question.')
+        : t('Voice input is not working right now. Please type your question.'), 'error')
+    }
+    recognition.onend = () => {
+      recognitionRef.current = null
+      setListening(false)
+    }
+    try {
+      recognition.start()
+      recognitionRef.current = recognition
+      setListening(true)
+    } catch {
+      notify(t('Voice input is not working right now. Please type your question.'), 'error')
+    }
+  }
+
   const addFiles = (e) => {
     const picked = Array.from(e.target.files || [])
     e.target.value = '' // so the same file can be picked again after removal
@@ -469,6 +544,8 @@ export function AssistantPage() {
     const sent = files
     const q = (text ?? question).trim() || (sent.length ? t('Please explain the attached file.') : '')
     if (!q) return
+    stopListening()
+    stopReading()
     setSending(true)
     setQuestion('')
     setFiles([])
@@ -494,6 +571,7 @@ export function AssistantPage() {
   }
 
   const clear = async () => {
+    stopReading()
     await apiRequest('/api/assistant/history', { method: 'DELETE' }).catch(() => {})
     setMessages([])
     notify(t('Conversation cleared.'))
@@ -534,6 +612,11 @@ export function AssistantPage() {
               {messages.map((m) => (
                 <div className={`chat-bubble ${m.role === 'user' ? 'bubble-user' : 'bubble-ai'}`} key={m.id}>
                   <div className="bubble-text">{m.role === 'user' ? m.content : <FormattedText text={m.content} />}</div>
+                  {m.role !== 'user' && canSpeak && (
+                    <button type="button" className="bubble-speak" onClick={() => toggleRead(m)} aria-pressed={speakingId === m.id}>
+                      {speakingId === m.id ? <><Square size={12} /> {t('Stop')}</> : <><Volume2 size={13} /> {t('Read aloud')}</>}
+                    </button>
+                  )}
                   {m.sources && m.sources.length > 0 && (
                     <div className="bubble-sources">
                       <small>{t('Grounded sources:')}</small>
@@ -585,6 +668,19 @@ export function AssistantPage() {
               <Paperclip size={16} />
               <input type="file" hidden multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt" onChange={addFiles} disabled={sending} aria-label={t('Attach files')} />
             </label>
+            {Recognition && (
+              <button
+                type="button"
+                className={`chat-mic${listening ? ' listening' : ''}`}
+                onClick={toggleListening}
+                disabled={sending}
+                aria-pressed={listening}
+                aria-label={listening ? t('Stop listening') : t('Speak your question')}
+                title={listening ? t('Stop listening') : t('Speak your question')}
+              >
+                <Mic size={16} />
+              </button>
+            )}
             <input
               value={question}
               ref={inputRef}
@@ -594,7 +690,8 @@ export function AssistantPage() {
               aria-controls="mention-list"
               aria-activedescendant={suggestions.length ? `mention-${highlight}` : undefined}
               autoComplete="off"
-              placeholder={t('Ask a question, or type @ to pick a scholarship...')}
+              placeholder={listening ? t('Listening...') : t('Ask a question, or type @ to pick a scholarship...')}
+              readOnly={listening}
               disabled={sending}
             />
             <button className="btn btn-primary btn-small" disabled={sending || (!question.trim() && !files.length)}>
