@@ -77,7 +77,7 @@ python -m pytest backend/tests/test_api.py -v
 | Developer | `developer@scholarone.demo` | `Dev@12345` |
 
 ## Environment Variables
-Copy `.env.example` to `.env` if you want to customize settings:
+Create a `.env` file in the project root if you want to customize settings (it is ignored by Git):
 - `APP_ENV` (`development` / `production`)
 - `DATABASE_URL` (default: `sqlite:///backend/scholarone.db`)
 - `SECRET_KEY` (required stable random secret in production)
