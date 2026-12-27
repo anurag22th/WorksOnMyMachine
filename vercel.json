@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://scholarone-api-womm.onrender.com/api/:path*" },
+    { "source": "/docs", "destination": "https://scholarone-api-womm.onrender.com/docs" },
+    { "source": "/redoc", "destination": "https://scholarone-api-womm.onrender.com/redoc" },
+    { "source": "/openapi.json", "destination": "https://scholarone-api-womm.onrender.com/openapi.json" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

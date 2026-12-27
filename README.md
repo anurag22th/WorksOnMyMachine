@@ -64,6 +64,18 @@ npm run build
 python -m pytest backend/tests/test_api.py -v
 ```
 
+## Deployment (Vercel + Render)
+The frontend is hosted on Vercel and the backend on Render. [vercel.json](vercel.json) forwards `/api` requests to Render, so the browser stays on one domain.
+
+1. **Backend:** in Render, choose **New > Blueprint** and select this repository. [render.yaml](render.yaml) creates the service from `main`. The optional keys it asks for can be left empty.
+2. Check the service URL Render shows. If it is not `https://scholarone-api-womm.onrender.com`, update the four URLs in `vercel.json`.
+3. **Frontend:** in Vercel, choose **Add New > Project** and import this repository. Keep the detected Vite settings and do not set `VITE_API_BASE_URL`.
+4. **Google Calendar (optional):** set `GOOGLE_REDIRECT_URI` on Render to `https://<your-vercel-domain>/api/calendar/google/callback`, and add the same URI to the OAuth client.
+
+On Render's free plan the service sleeps when idle, so the first request after a break is slow. Its disk is also temporary: accounts, applications and uploaded documents are reset on every restart or redeploy, and the demo data is seeded again.
+
+The demo accounts below are also created on the deployed site, including the admin, so anyone who has read this file can sign in there.
+
 ## Seeded Local Demo Accounts
 | Role | Email | Password |
 | --- | --- | --- |

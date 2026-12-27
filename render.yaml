@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: scholarone-api-womm
+    runtime: python
+    plan: free
+    branch: main
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      # Secure cookies, and password reset codes are never returned to the browser
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      # Outside the repository, so the deployed app starts from fresh seed data
+      - key: DATABASE_URL
+        value: sqlite:////tmp/scholarone.db
+      - key: UPLOAD_DIR
+        value: /tmp/scholarone-uploads
+      - key: GOOGLE_TOKEN_DIR
+        value: /tmp/scholarone-google-tokens
+      # Optional: Render asks for these when the Blueprint is created
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # https://<your-vercel-domain>/api/calendar/google/callback
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
