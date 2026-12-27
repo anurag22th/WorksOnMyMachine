@@ -10,6 +10,7 @@ import {
 } from '../components/UI'
 import { apiRequest, downloadProtectedFile } from '../api/client'
 import { useToast } from '../context/ToastContext'
+import { getLocale, t } from '../i18n'
 
 export function NotificationsPage() {
   const { notify } = useToast()
@@ -43,7 +44,7 @@ export function NotificationsPage() {
   const markAllRead = async () => {
     try {
       await apiRequest('/api/notifications/read-all', { method: 'POST' })
-      notify('All notifications marked as read.')
+      notify(t('All notifications marked as read.'))
       load()
     } catch (e) {
       notify(e.message, 'error')
@@ -53,7 +54,7 @@ export function NotificationsPage() {
   const remove = async (id) => {
     try {
       await apiRequest(`/api/notifications/${id}`, { method: 'DELETE' })
-      notify('Notification deleted.')
+      notify(t('Notification deleted.'))
       load()
     } catch (e) {
       notify(e.message, 'error')
@@ -63,18 +64,18 @@ export function NotificationsPage() {
   return (
     <WorkspaceShell
       type="student"
-      eyebrow="UPDATES & ALERTS"
-      title="Notifications"
-      subtitle={`${data.unread_count} unread notification(s)`}
+      eyebrow={t('UPDATES & ALERTS')}
+      title={t('Notifications')}
+      subtitle={t('{n} unread notification(s)', { n: data.unread_count })}
       actions={data.unread_count > 0 && (
         <button className="btn btn-outline btn-small" onClick={markAllRead}>
-          <CheckCheck size={15} /> Mark all as read
+          <CheckCheck size={15} />{t(' Mark all as read')}
         </button>
       )}
     >
       {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={load} /> : data.items.length === 0 ? (
         <div className="panel">
-          <EmptyState icon={Bell} title="No notifications" text="You’re all caught up on deadlines and platform updates." />
+          <EmptyState icon={Bell} title={t('No notifications')} text={t('You’re all caught up on deadlines and platform updates.')} />
         </div>
       ) : (
         <div className="panel">
@@ -88,16 +89,16 @@ export function NotificationsPage() {
                 {n.action_url && (
                   <div style={{ marginTop: 6 }}>
                     <Link className="text-link" to={n.action_url} onClick={() => !n.is_read && markRead(n.id)}>
-                      Open related page <ArrowRight size={13} />
+                      {t('Open related page ')}<ArrowRight size={13} />
                     </Link>
                   </div>
                 )}
               </div>
               <div className="row-actions">
                 {!n.is_read && (
-                  <button className="btn btn-outline btn-small" onClick={() => markRead(n.id)}>Mark read</button>
+                  <button className="btn btn-outline btn-small" onClick={() => markRead(n.id)}>{t('Mark read')}</button>
                 )}
-                <button className="icon-button danger-icon" onClick={() => remove(n.id)} title="Delete notification">
+                <button className="icon-button danger-icon" onClick={() => remove(n.id)} title={t('Delete notification')}>
                   <Trash2 size={15} />
                 </button>
               </div>
@@ -136,7 +137,7 @@ export function CalendarPage() {
   const deleteReminder = async (reminderId) => {
     try {
       await apiRequest(`/api/calendar/reminders/${reminderId}`, { method: 'DELETE' })
-      notify('Reminder removed.')
+      notify(t('Reminder removed.'))
       load()
     } catch (e) {
       notify(e.message, 'error')
@@ -149,8 +150,8 @@ export function CalendarPage() {
 
   useEffect(() => {
     if (!googleResult) return
-    if (googleResult === 'connected') notify('Google Calendar connected.')
-    else notify('Google Calendar was not connected. Please try again.', 'error')
+    if (googleResult === 'connected') notify(t('Google Calendar connected.'))
+    else notify(t('Google Calendar was not connected. Please try again.'), 'error')
     setSearchParams({}, { replace: true })
   }, [googleResult])
 
@@ -173,12 +174,12 @@ export function CalendarPage() {
 
   const syncGoogle = () => runGoogle(async () => {
     const res = await apiRequest('/api/calendar/google/sync', { method: 'POST' })
-    notify(`Synced ${res.synced} event(s) to Google Calendar.`)
+    notify(t('Synced {n} event(s) to Google Calendar.', { n: res.synced }))
   })
 
   const disconnectGoogle = () => runGoogle(async () => {
     await apiRequest('/api/calendar/google', { method: 'DELETE' })
-    notify('Google Calendar disconnected.')
+    notify(t('Google Calendar disconnected.'))
     await load()
   })
 
@@ -190,7 +191,7 @@ export function CalendarPage() {
   for (let i = 0; i < firstDay; i++) cells.push(null)
   for (let d = 1; d <= daysInMonth; d++) cells.push(d)
 
-  const monthLabel = currentDate.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
+  const monthLabel = currentDate.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })
   const eventsForDay = (d) => {
     if (!d) return []
     const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
@@ -200,18 +201,18 @@ export function CalendarPage() {
   return (
     <WorkspaceShell
       type="student"
-      eyebrow="DEADLINES & MILESTONES"
-      title="Deadlines & Calendar"
-      subtitle="Real scholarship deadlines from the database combined with your custom reminders."
+      eyebrow={t('DEADLINES & MILESTONES')}
+      title={t('Deadlines & Calendar')}
+      subtitle={t('Real scholarship deadlines from the database combined with your custom reminders.')}
       actions={
         <div className="btn-row">
           <button
             className="btn btn-outline btn-small"
             onClick={() => downloadProtectedFile('/api/calendar/export.ics', 'scholarone-deadlines.ics').catch((e) => notify(e.message, 'error'))}
           >
-            <Download size={15} /> Export .ics
+            <Download size={15} />{t(' Export .ics')}
           </button>
-          <Link className="btn btn-primary btn-small" to="/student/reminder"><Plus size={15} /> Add reminder</Link>
+          <Link className="btn btn-primary btn-small" to="/student/reminder"><Plus size={15} />{t(' Add reminder')}</Link>
         </div>
       }
     >
@@ -219,14 +220,14 @@ export function CalendarPage() {
         <div className="calendar-layout">
           <section className="panel calendar-main">
             <div className="panel-heading">
-              <div><h3>{monthLabel}</h3><p>Click arrows to browse months</p></div>
+              <div><h3>{monthLabel}</h3><p>{t('Click arrows to browse months')}</p></div>
               <div className="month-actions">
-                <button onClick={() => setCurrentDate(new Date(year, month - 1, 1))} aria-label="Previous month">‹</button>
-                <button onClick={() => setCurrentDate(new Date(year, month + 1, 1))} aria-label="Next month">›</button>
+                <button onClick={() => setCurrentDate(new Date(year, month - 1, 1))} aria-label={t('Previous month')}>‹</button>
+                <button onClick={() => setCurrentDate(new Date(year, month + 1, 1))} aria-label={t('Next month')}>›</button>
               </div>
             </div>
             <div className="calendar-grid">
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <b key={d}>{d}</b>)}
+              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <b key={d}>{t(d)}</b>)}
               {cells.map((day, idx) => {
                 const dayEvents = eventsForDay(day)
                 return (
@@ -234,7 +235,7 @@ export function CalendarPage() {
                     <span>{day || ''}</span>
                     {dayEvents.slice(0, 2).map((ev) => (
                       <small key={ev.id} title={ev.title} className={ev.event_type === 'deadline' ? 'ev-deadline' : 'ev-rem'}>
-                        {ev.event_type === 'deadline' ? 'Deadline' : 'Reminder'}
+                        {ev.event_type === 'deadline' ? t('Deadline') : t('Reminder')}
                       </small>
                     ))}
                   </div>
@@ -246,17 +247,17 @@ export function CalendarPage() {
           <div className="calendar-side">
             {gcal && (
               <section className="panel">
-                <h3>Google Calendar</h3>
+                <h3>{t('Google Calendar')}</h3>
                 <p className="muted" style={{ marginTop: 6 }}>{gcal.message}</p>
                 {gcal.configured && (
                   <div className="btn-row" style={{ marginTop: 12 }}>
                     {gcal.connected ? (
                       <>
-                        <button className="btn btn-primary btn-small" disabled={busy} onClick={syncGoogle}>Sync now</button>
-                        <button className="btn btn-outline btn-small" disabled={busy} onClick={disconnectGoogle}>Disconnect</button>
+                        <button className="btn btn-primary btn-small" disabled={busy} onClick={syncGoogle}>{t('Sync now')}</button>
+                        <button className="btn btn-outline btn-small" disabled={busy} onClick={disconnectGoogle}>{t('Disconnect')}</button>
                       </>
                     ) : (
-                      <button className="btn btn-primary btn-small" disabled={busy} onClick={connectGoogle}>Connect Google Calendar</button>
+                      <button className="btn btn-primary btn-small" disabled={busy} onClick={connectGoogle}>{t('Connect Google Calendar')}</button>
                     )}
                   </div>
                 )}
@@ -265,32 +266,32 @@ export function CalendarPage() {
                   style={{ marginTop: 12 }}
                   onClick={() => downloadProtectedFile('/api/calendar/export.ics', 'scholarone-deadlines.ics').catch((e) => notify(e.message, 'error'))}
                 >
-                  <Download size={14} /> Download .ics for Google/Apple
+                  <Download size={14} />{t(' Download .ics for Google/Apple')}
                 </button>
               </section>
             )}
             <section className="panel">
               <div className="panel-heading">
-                <div><h3>Upcoming events ({events.length})</h3><p>Deadlines & personal milestones</p></div>
+                <div><h3>{t('Upcoming events (')}{events.length})</h3><p>{t('Deadlines & personal milestones')}</p></div>
               </div>
               {events.length === 0 ? (
-                <p className="muted">No events scheduled yet.</p>
+                <p className="muted">{t('No events scheduled yet.')}</p>
               ) : events.slice(0, 10).map((ev) => (
                 <div className="deadline-row" key={ev.id}>
                   <div className="date-tile">
                     <b>{ev.event_date.slice(8, 10)}</b>
-                    <small>{new Date(`${ev.event_date}T00:00:00`).toLocaleString('en-IN', { month: 'short' }).toUpperCase()}</small>
+                    <small>{new Date(`${ev.event_date}T00:00:00`).toLocaleString(getLocale(), { month: 'short' }).toUpperCase()}</small>
                   </div>
                   <div style={{ flex: 1 }}>
                     <b>{ev.title}</b>
-                    <small>{ev.event_type} · {formatDate(ev.event_date)}</small>
+                    <small>{t(ev.event_type)} · {formatDate(ev.event_date)}</small>
                   </div>
                   {ev.source === 'custom' ? (
-                    <button className="icon-button danger-icon" onClick={() => deleteReminder(ev.reminder_id)} title="Delete reminder">
+                    <button className="icon-button danger-icon" onClick={() => deleteReminder(ev.reminder_id)} title={t('Delete reminder')}>
                       <Trash2 size={14} />
                     </button>
                   ) : (
-                    <Link className="icon-button" to={`/student/scholarships/${ev.scholarship_id}`} title="View scholarship">
+                    <Link className="icon-button" to={`/student/scholarships/${ev.scholarship_id}`} title={t('View scholarship')}>
                       <ExternalLink size={14} />
                     </Link>
                   )}
@@ -333,7 +334,7 @@ export function ReminderFormPage() {
           scholarship_id: form.scholarship_id ? Number(form.scholarship_id) : null,
         },
       })
-      notify('Reminder added to your calendar.')
+      notify(t('Reminder added to your calendar.'))
       nav('/student/calendar')
     } catch (err) {
       notify(err.message, 'error')
@@ -343,26 +344,26 @@ export function ReminderFormPage() {
   }
 
   return (
-    <WorkspaceShell type="student" eyebrow="CALENDAR" title="Add Reminder" subtitle="Create a personal scholarship reminder or preparation milestone.">
+    <WorkspaceShell type="student" eyebrow={t('CALENDAR')} title={t('Add Reminder')} subtitle={t('Create a personal scholarship reminder or preparation milestone.')}>
       <form className="panel form-panel" onSubmit={submit}>
-        <label>Title<input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Renew income certificate" /></label>
-        <label>Date<input type="date" required value={form.event_date} onChange={(e) => setForm({ ...form, event_date: e.target.value })} /></label>
-        <label>Type
+        <label>{t('Title')}<input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={t('e.g. Renew income certificate')} /></label>
+        <label>{t('Date')}<input type="date" required value={form.event_date} onChange={(e) => setForm({ ...form, event_date: e.target.value })} /></label>
+        <label>{t('Type')}
           <select value={form.event_type} onChange={(e) => setForm({ ...form, event_type: e.target.value })}>
-            <option value="reminder">Personal Reminder</option>
-            <option value="milestone">Application Milestone</option>
+            <option value="reminder">{t('Personal Reminder')}</option>
+            <option value="milestone">{t('Application Milestone')}</option>
           </select>
         </label>
-        <label>Link to scholarship (optional)
+        <label>{t('Link to scholarship (optional)')}
           <select value={form.scholarship_id} onChange={(e) => setForm({ ...form, scholarship_id: e.target.value })}>
-            <option value="">None</option>
+            <option value="">{t('None')}</option>
             {scholarships.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
-        <label>Notes (optional)<textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
+        <label>{t('Notes (optional)')}<textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
         <div className="btn-row">
-          <Link className="btn btn-outline btn-small" to="/student/calendar">Cancel</Link>
-          <button className="btn btn-primary btn-small" disabled={saving}><Check size={15} /> {saving ? 'Saving...' : 'Save reminder'}</button>
+          <Link className="btn btn-outline btn-small" to="/student/calendar">{t('Cancel')}</Link>
+          <button className="btn btn-primary btn-small" disabled={saving}><Check size={15} /> {saving ? t('Saving...') : t('Save reminder')}</button>
         </div>
       </form>
     </WorkspaceShell>
@@ -407,36 +408,36 @@ export function AssistantPage() {
   const clear = async () => {
     await apiRequest('/api/assistant/history', { method: 'DELETE' }).catch(() => {})
     setMessages([])
-    notify('Conversation cleared.')
+    notify(t('Conversation cleared.'))
   }
 
   return (
     <WorkspaceShell
       type="student"
-      eyebrow="GROUNDED SCHOLARSHIP ASSISTANT"
-      title="AI Assistant"
-      subtitle="Ask about eligibility rules, required documents, or application steps. Answers are grounded in ScholarOne’s scholarship records — final decisions always use our rule-based engine and official portals."
-      actions={messages.length > 0 && <button className="btn btn-outline btn-small" onClick={clear}>Clear history</button>}
+      eyebrow={t('GROUNDED SCHOLARSHIP ASSISTANT')}
+      title={t('AI Assistant')}
+      subtitle={t('Ask about eligibility rules, required documents, or application steps. Answers are grounded in ScholarOne’s scholarship records — final decisions always use our rule-based engine and official portals.')}
+      actions={messages.length > 0 && <button className="btn btn-outline btn-small" onClick={clear}>{t('Clear history')}</button>}
     >
       <div className="assistant-layout">
         {status && (
           <div className="inline-alert alert-info" style={{ marginBottom: 14 }}>
-            <Sparkles size={15} /> Mode: <b>{status.mode === 'gemini_grounded' ? 'Gemini (grounded)' : 'Local grounded retrieval'}</b> — {status.note}
+            <Sparkles size={15} />{t(' Mode: ')}<b>{status.mode === 'gemini_grounded' ? t('Gemini (grounded)') : t('Local grounded retrieval')}</b> — {status.note}
           </div>
         )}
         <section className="panel chat-panel">
           {messages.length === 0 ? (
             <div className="chat-welcome">
               <span className="assistant-orb"><Sparkles /></span>
-              <h3>How can I help you understand a scholarship?</h3>
-              <p>Try asking one of the questions below.</p>
+              <h3>{t('How can I help you understand a scholarship?')}</h3>
+              <p>{t('Try asking one of the questions below.')}</p>
               <div className="suggestion-chips">
                 {[
                   'What documents do I need for Central Sector Scholarship?',
                   'Explain my eligibility for INSPIRE Scholarship',
                   'How do I apply for PM-YASASVI Scholarship?',
                 ].map((q) => (
-                  <button type="button" key={q} onClick={() => ask(q)}>{q}</button>
+                  <button type="button" key={q} onClick={() => ask(q)}>{t(q)}</button>
                 ))}
               </div>
             </div>
@@ -447,7 +448,7 @@ export function AssistantPage() {
                   <div className="bubble-text">{m.content}</div>
                   {m.sources && m.sources.length > 0 && (
                     <div className="bubble-sources">
-                      <small>Grounded sources:</small>
+                      <small>{t('Grounded sources:')}</small>
                       {m.sources.map((s) => (
                         <a key={s.scholarship_id} href={s.official_url} target="_blank" rel="noreferrer">
                           {s.name} ({s.source_name}) <ExternalLink size={11} />
@@ -464,11 +465,11 @@ export function AssistantPage() {
             <input
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask about eligibility criteria, required documents, or deadlines..."
+              placeholder={t('Ask about eligibility criteria, required documents, or deadlines...')}
               disabled={sending}
             />
             <button className="btn btn-primary btn-small" disabled={sending || !question.trim()}>
-              <Send size={15} /> {sending ? '...' : 'Ask'}
+              <Send size={15} /> {sending ? '...' : t('Ask')}
             </button>
           </form>
         </section>
@@ -488,17 +489,17 @@ export function AchievementsPage() {
   }, [])
 
   return (
-    <WorkspaceShell type="student" eyebrow="REAL PROGRESS" title="Achievements" subtitle="Milestones computed directly from your database activity.">
+    <WorkspaceShell type="student" eyebrow={t('REAL PROGRESS')} title={t('Achievements')} subtitle={t('Milestones computed directly from your database activity.')}>
       {loading || !data ? <LoadingState /> : (
         <>
           <div className="metric-grid">
-            <MetricCard icon={Target} label="Profile completion" value={`${data.stats.profile_percent}%`} progress={data.stats.profile_percent} detail="Reusable student profile" />
-            <MetricCard icon={CalendarDays} label="Scholarships saved" value={String(data.stats.saved_scholarships)} detail="Bookmarked opportunities" />
-            <MetricCard icon={Award} label="Documents uploaded" value={String(data.stats.documents_uploaded)} detail="Stored in vault" />
-            <MetricCard icon={Check} label="Milestones completed" value={`${data.stats.milestones_completed} / ${data.stats.milestones_total}`} detail="Live progress" />
+            <MetricCard icon={Target} label={t('Profile completion')} value={`${data.stats.profile_percent}%`} progress={data.stats.profile_percent} detail={t('Reusable student profile')} />
+            <MetricCard icon={CalendarDays} label={t('Scholarships saved')} value={String(data.stats.saved_scholarships)} detail={t('Bookmarked opportunities')} />
+            <MetricCard icon={Award} label={t('Documents uploaded')} value={String(data.stats.documents_uploaded)} detail={t('Stored in vault')} />
+            <MetricCard icon={Check} label={t('Milestones completed')} value={`${data.stats.milestones_completed} / ${data.stats.milestones_total}`} detail={t('Live progress')} />
           </div>
           <div className="panel">
-            <h3>Your journey milestones</h3>
+            <h3>{t('Your journey milestones')}</h3>
             {data.milestones.map((m) => (
               <div className="criteria-row" key={m.title}>
                 <span className={m.completed ? 'criteria-ok' : 'criteria-pending'}>
