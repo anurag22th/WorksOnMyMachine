@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Bell, Check, Save, ShieldCheck } from 'lucide-re
 import { WorkspaceShell } from '../components/Layout'
 import { ErrorState, LoadingState, StatusPill, formatDate } from '../components/UI'
 import { apiRequest } from '../api/client'
+import { DISTRICTS_BY_STATE, STATES } from '../data/indiaDistricts'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { EMAIL_ERROR, PHONE_ERROR, isValidEmail, isValidPhone } from '../utils/validation'
@@ -14,12 +15,6 @@ const STEPS = [
   'Financial & Eligibility',
   'Additional (Optional)',
   'Review & Save',
-]
-
-const STATES = [
-  'Andhra Pradesh', 'Assam', 'Bihar', 'Delhi', 'Gujarat', 'Haryana', 'Karnataka',
-  'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan',
-  'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal', 'Other',
 ]
 
 export function ProfileSetupPage() {
@@ -43,6 +38,8 @@ export function ProfileSetupPage() {
   }, [])
 
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const districts = DISTRICTS_BY_STATE[form.state] || []
+  const district = districts.includes(form.district) ? form.district : ''
 
   const buildPayload = (isSubmitted = undefined, targetStep = step) => ({
     full_name: form.full_name || null,
@@ -51,7 +48,7 @@ export function ProfileSetupPage() {
     contact_email: form.contact_email || null,
     phone: form.phone || null,
     state: form.state || null,
-    district: form.district || null,
+    district: district || null,
     address: form.address || null,
     education_level: form.education_level || null,
     course: form.course || null,
@@ -183,12 +180,17 @@ export function ProfileSetupPage() {
               <label>Contact email<input type="email" value={form.contact_email || ''} onChange={(e) => update('contact_email', e.target.value)} /></label>
               <label>Phone number<input type="tel" value={form.phone || ''} onChange={(e) => update('phone', e.target.value)} placeholder="+91-..." /></label>
               <label>State
-                <select value={form.state || ''} onChange={(e) => update('state', e.target.value)}>
+                <select value={form.state || ''} onChange={(e) => setForm((f) => ({ ...f, state: e.target.value, district: '' }))}>
                   <option value="">Select state</option>
                   {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
               </label>
-              <label>District<input value={form.district || ''} onChange={(e) => update('district', e.target.value)} placeholder="Your district" /></label>
+              <label>District
+                <select value={district} disabled={!districts.length} onChange={(e) => update('district', e.target.value)}>
+                  <option value="">{districts.length ? 'Select district' : 'Select a state first'}</option>
+                  {districts.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </label>
               <label className="span-2">Postal address (kept private)<textarea rows={2} value={form.address || ''} onChange={(e) => update('address', e.target.value)} placeholder="Street, city, PIN code" /></label>
             </div>
           )}
