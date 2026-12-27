@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight, Award, Bell, CalendarDays, Check, CheckCheck, Download,
@@ -394,6 +394,56 @@ export function AssistantPage() {
   const [files, setFiles] = useState([])
   const [sending, setSending] = useState(false)
 
+  const inputRef = useRef(null)
+  const [scholarshipNames, setScholarshipNames] = useState([])
+  const [mention, setMention] = useState(null) // { start, end, query } while typing after "@"
+  const [highlight, setHighlight] = useState(0)
+
+  useEffect(() => {
+    apiRequest('/api/scholarships?page_size=100')
+      .then((d) => setScholarshipNames((d.items || []).map((s) => s.name)))
+      .catch(() => {})
+  }, [])
+
+  const suggestions = mention
+    ? scholarshipNames.filter((name) => name.toLowerCase().includes(mention.query.toLowerCase())).slice(0, 6)
+    : []
+
+  const trackMention = (value, cursor) => {
+    const before = value.slice(0, cursor)
+    const start = before.lastIndexOf('@')
+    const query = before.slice(start + 1)
+    // Ignore e-mail addresses and names that have already been completed
+    const open = start >= 0 && (start === 0 || /\s/.test(before[start - 1]))
+      && !scholarshipNames.some((name) => query.startsWith(`${name} `))
+    setMention(open ? { start, end: cursor, query } : null)
+    setHighlight(0)
+  }
+
+  const pickMention = (name) => {
+    const head = `${question.slice(0, mention.start)}@${name} `
+    setQuestion(head + question.slice(mention.end).trimStart())
+    setMention(null)
+    requestAnimationFrame(() => {
+      inputRef.current?.focus()
+      inputRef.current?.setSelectionRange(head.length, head.length)
+    })
+  }
+
+  const handleKeyDown = (e) => {
+    if (!suggestions.length || e.nativeEvent.isComposing) return
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const step = e.key === 'ArrowDown' ? 1 : -1
+      setHighlight((highlight + step + suggestions.length) % suggestions.length)
+    } else if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault()
+      pickMention(suggestions[highlight])
+    } else if (e.key === 'Escape') {
+      setMention(null)
+    }
+  }
+
   const addFiles = (e) => {
     const picked = Array.from(e.target.files || [])
     e.target.value = '' // so the same file can be picked again after removal
@@ -422,6 +472,7 @@ export function AssistantPage() {
     setSending(true)
     setQuestion('')
     setFiles([])
+    setMention(null)
     const id = `tmp-${Date.now()}`
     const content = [q, ...sent.map((f) => `📎 ${f.name}`)].join('\n')
     setMessages((prev) => [...prev, { id, role: 'user', content, sources: [] }])
@@ -513,14 +564,37 @@ export function AssistantPage() {
           )}
 
           <form className="chat-input" onSubmit={(e) => { e.preventDefault(); ask() }}>
+            {suggestions.length > 0 && (
+              <ul className="mention-list" role="listbox" id="mention-list">
+                {suggestions.map((name, i) => (
+                  <li
+                    key={name}
+                    id={`mention-${i}`}
+                    role="option"
+                    aria-selected={i === highlight}
+                    // mousedown fires before the input loses focus
+                    onMouseDown={(e) => { e.preventDefault(); pickMention(name) }}
+                    onMouseEnter={() => setHighlight(i)}
+                  >
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            )}
             <label className="chat-attach" title={t('Attach files')}>
               <Paperclip size={16} />
               <input type="file" hidden multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt" onChange={addFiles} disabled={sending} aria-label={t('Attach files')} />
             </label>
             <input
               value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder={t('Ask about eligibility criteria, required documents, or deadlines...')}
+              ref={inputRef}
+              onChange={(e) => { setQuestion(e.target.value); trackMention(e.target.value, e.target.selectionStart) }}
+              onKeyDown={handleKeyDown}
+              onBlur={() => setMention(null)}
+              aria-controls="mention-list"
+              aria-activedescendant={suggestions.length ? `mention-${highlight}` : undefined}
+              autoComplete="off"
+              placeholder={t('Ask a question, or type @ to pick a scholarship...')}
               disabled={sending}
             />
             <button className="btn btn-primary btn-small" disabled={sending || (!question.trim() && !files.length)}>

@@ -44,6 +44,10 @@ def retrieve_relevant_scholarships(
             return [sch]
 
     all_sch = db.query(Scholarship).filter(Scholarship.status == "published").all()
+    # "@Scholarship Name" picks exactly those, without keyword guessing
+    mentioned = [s for s in all_sch if f"@{s.name}".lower() in question.lower()]
+    if mentioned:
+        return mentioned[:limit]
     q_tokens = _tokenize(question)
     if not q_tokens:
         return []

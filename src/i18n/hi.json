@@ -730,5 +730,6 @@
  "Please explain the attached file.": "कृपया जोड़ी गई फ़ाइल समझाएँ।",
  "Remove file": "फ़ाइल हटाएँ",
  "Attached files are sent to Google Gemini to answer your question. They are not saved.": "जोड़ी गई फ़ाइलें जवाब के लिए Google Gemini को भेजी जाती हैं। इन्हें सहेजा नहीं जाता।",
- "Attach files": "फ़ाइल जोड़ें"
+ "Attach files": "फ़ाइल जोड़ें",
+ "Ask a question, or type @ to pick a scholarship...": "प्रश्न पूछें, या छात्रवृत्ति चुनने के लिए @ लिखें..."
 }

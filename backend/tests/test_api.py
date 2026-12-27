@@ -348,6 +348,10 @@ def test_assistant_model_fallback_and_follow_up(client: TestClient, monkeypatch)
     assert r.status_code == 200
     assert json.loads(seen[-1].content)["contents"][-1]["parts"][1]["inlineData"]["mimeType"] == "text/plain"
 
+    pragati = "AICTE Pragati Scholarship for Girl Students"
+    r = client.post("/api/assistant/ask", headers=headers, json={"question": f"@{pragati} how to apply?"}).json()
+    assert [s["name"] for s in r["sources"]] == [pragati]
+
     fake_pdf = {**note, "mime_type": "application/pdf"}
     r = client.post("/api/assistant/ask", headers=headers, json={"question": "Read this", "attachments": [fake_pdf]})
     assert r.status_code == 422
