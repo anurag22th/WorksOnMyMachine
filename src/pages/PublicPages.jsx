@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, LoadingState, ScholarshipCard, VerificationBadg
 import { apiRequest } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
+import { t } from '../i18n'
 
 const STUDENT_POSES = ['walking', 'books', 'studying', 'laptop', 'graduating']
 const PATH_D = 'M5 355 C175 405 260 350 390 300 S650 135 900 45'
@@ -214,100 +215,99 @@ export function LandingPage() {
       <main className="landing">
         <section className="hero">
           <div className="hero-copy">
-            <div className="eyebrow"><Sparkles size={14} /> ONE STUDENT PROFILE. MULTIPLE OPPORTUNITIES.</div>
-            <h1>Your dreams deserve<br /><em>clear next steps.</em></h1>
+            <div className="eyebrow"><Sparkles size={14} />{t(' ONE STUDENT PROFILE. MULTIPLE OPPORTUNITIES.')}</div>
+            <h1>{t('Your dreams deserve')}<br /><em>{t('clear next steps.')}</em></h1>
             <p>
-              Discover scholarships, run transparent rule-based eligibility checks, organize your documents,
-              and track every application deadline from one trustworthy workspace.
+              {t('Discover scholarships, run transparent rule-based eligibility checks, organize your documents, and track every application deadline from one trustworthy workspace.')}
             </p>
             <div className="hero-actions">
-              <Link className="btn btn-primary" to="/register">Get Started <ArrowRight size={17} /></Link>
-              <Link className="btn btn-ghost" to="/scholarships">Explore Scholarships <ChevronRight size={17} /></Link>
+              <Link className="btn btn-primary" to="/register">{t('Get Started ')}<ArrowRight size={17} /></Link>
+              <Link className="btn btn-ghost" to="/scholarships">{t('Explore Scholarships ')}<ChevronRight size={17} /></Link>
             </div>
             <div className="hero-proof">
-              <div className="avatar-stack"><i>S</i><i>O</i><i>✓</i></div>
-              <span>Built for clarity, privacy, and honest portal guidance</span>
+              <div className="avatar-stack"><i>{t('S')}</i><i>{t('O')}</i><i>✓</i></div>
+              <span>{t('Built for clarity, privacy, and honest portal guidance')}</span>
             </div>
           </div>
           <PathwayArt />
           <div className="hero-note">
             <span className="note-icon"><GraduationCap /></span>
-            <div><b>One Profile. Clear Next Steps.</b><small>Discover · Check · Prepare · Track</small></div>
+            <div><b>{t('One Profile. Clear Next Steps.')}</b><small>{t('Discover · Check · Prepare · Track')}</small></div>
           </div>
         </section>
 
         <section className="trust-strip">
-          <div><b>Rule-Based Checks</b><span>No black-box eligibility guesses</span></div>
-          <div><b>Private Vault</b><span>Documents restricted to your account</span></div>
-          <div><b>Source Transparency</b><span>Official portal links & dates shown</span></div>
-          <div><b>Honest Tracking</b><span>Student-reported vs officially verified</span></div>
+          <div><b>{t('Rule-Based Checks')}</b><span>{t('No black-box eligibility guesses')}</span></div>
+          <div><b>{t('Private Vault')}</b><span>{t('Documents restricted to your account')}</span></div>
+          <div><b>{t('Source Transparency')}</b><span>{t('Official portal links & dates shown')}</span></div>
+          <div><b>{t('Honest Tracking')}</b><span>{t('Student-reported vs officially verified')}</span></div>
         </section>
 
         <section className="section intro-section">
           <div className="section-heading">
-            <span className="eyebrow">HOW SCHOLARONE HELPS</span>
-            <h2>Everything you need,<br /><em>all in one journey.</em></h2>
-            <p>Scholarship applications can feel scattered. ScholarOne breaks discovery, eligibility, document readiness, and tracking into calm, actionable steps.</p>
+            <span className="eyebrow">{t('HOW SCHOLARONE HELPS')}</span>
+            <h2>{t('Everything you need,')}<br /><em>{t('all in one journey.')}</em></h2>
+            <p>{t('Scholarship applications can feel scattered. ScholarOne breaks discovery, eligibility, document readiness, and tracking into calm, actionable steps.')}</p>
           </div>
           <div className="feature-grid">
-            <Feature icon={Search} number="01" title="Discover opportunities" text="Search and filter scholarships by category, state, education level, and deadline." />
-            <Feature icon={Target} number="02" title="Understand eligibility" text="See matched, unmatched, missing, and verification-required rules clearly." />
-            <Feature icon={FileCheck2} number="03" title="Prepare with one vault" text="Upload supporting documents once and reuse them across multiple readiness checklists." />
-            <Feature icon={CalendarDays} number="04" title="Track every milestone" text="Monitor deadlines, add personal reminders, export .ics calendars, and log portal progress." />
+            <Feature icon={Search} number="01" title={t('Discover opportunities')} text={t('Search and filter scholarships by category, state, education level, and deadline.')} />
+            <Feature icon={Target} number="02" title={t('Understand eligibility')} text={t('See matched, unmatched, missing, and verification-required rules clearly.')} />
+            <Feature icon={FileCheck2} number="03" title={t('Prepare with one vault')} text={t('Upload supporting documents once and reuse them across multiple readiness checklists.')} />
+            <Feature icon={CalendarDays} number="04" title={t('Track every milestone')} text={t('Monitor deadlines, add personal reminders, export .ics calendars, and log portal progress.')} />
           </div>
         </section>
 
         <section className="stats-band">
-          <div><strong>01</strong><span>Reusable student profile</span></div>
-          <div><strong>04</strong><span>Clear eligibility states</span></div>
-          <div><strong>10</strong><span>Transparent tracking statuses</span></div>
-          <div><strong>0%</strong><span>Fake portal submissions</span></div>
+          <div><strong>01</strong><span>{t('Reusable student profile')}</span></div>
+          <div><strong>04</strong><span>{t('Clear eligibility states')}</span></div>
+          <div><strong>10</strong><span>{t('Transparent tracking statuses')}</span></div>
+          <div><strong>0%</strong><span>{t('Fake portal submissions')}</span></div>
         </section>
 
         <section className="section scholarships-section">
           <div className="section-top">
             <div>
-              <span className="eyebrow">LIVE CATALOG PREVIEW</span>
-              <h2>Start with a possibility.</h2>
-              <p>Browse real records from ScholarOne&apos;s scholarship database.</p>
+              <span className="eyebrow">{t('LIVE CATALOG PREVIEW')}</span>
+              <h2>{t('Start with a possibility.')}</h2>
+              <p>{t('Browse real records from ScholarOne\'s scholarship database.')}</p>
             </div>
-            <Link className="text-link" to="/scholarships">Explore all scholarships <ArrowUpRight size={17} /></Link>
+            <Link className="text-link" to="/scholarships">{t('Explore all scholarships ')}<ArrowUpRight size={17} /></Link>
           </div>
           {preview.length > 0 ? (
             <div className="scholarship-grid">
               {preview.map((s, i) => <ScholarshipCard key={s.id} item={s} index={i} />)}
             </div>
           ) : (
-            <EmptyState title="Catalog loading" text="Start the backend server to view live scholarship listings." actionLabel="Explore catalog" actionTo="/scholarships" />
+            <EmptyState title={t('Catalog loading')} text={t('Start the backend server to view live scholarship listings.')} actionLabel={t('Explore catalog')} actionTo="/scholarships" />
           )}
         </section>
 
         <section className="section trust-section">
           <div className="section-top">
             <div>
-              <span className="eyebrow">TRUST & TRANSPARENCY</span>
-              <h2>Honest about what we do — and don&apos;t do.</h2>
+              <span className="eyebrow">{t('TRUST & TRANSPARENCY')}</span>
+              <h2>{t('Honest about what we do — and don\'t do.')}</h2>
             </div>
           </div>
           <div className="comparison-grid">
             <div className="panel">
-              <h3 className="text-ok"><Check size={18} /> What ScholarOne does</h3>
+              <h3 className="text-ok"><Check size={18} />{t(' What ScholarOne does')}</h3>
               <ul className="check-list">
-                <li>Stores one reusable profile for multiple scholarships.</li>
-                <li>Runs deterministic rule-based eligibility checks.</li>
-                <li>Keeps your supporting documents private and organized.</li>
-                <li>Shows verified source dates and links to official portals.</li>
-                <li>Tracks your preparation checklist and application history.</li>
+                <li>{t('Stores one reusable profile for multiple scholarships.')}</li>
+                <li>{t('Runs deterministic rule-based eligibility checks.')}</li>
+                <li>{t('Keeps your supporting documents private and organized.')}</li>
+                <li>{t('Shows verified source dates and links to official portals.')}</li>
+                <li>{t('Tracks your preparation checklist and application history.')}</li>
               </ul>
             </div>
             <div className="panel">
-              <h3 className="text-muted"><X size={18} /> What ScholarOne never does</h3>
+              <h3 className="text-muted"><X size={18} />{t(' What ScholarOne never does')}</h3>
               <ul className="check-list muted-list">
-                <li>Never submits applications on your behalf without official authorization.</li>
-                <li>Never claims approval, rejection, or portal verification without a real source.</li>
-                <li>Never treats unknown/missing profile fields as ineligible.</li>
-                <li>Never uses AI alone to make final eligibility decisions.</li>
-                <li>Never exposes private student documents publicly.</li>
+                <li>{t('Never submits applications on your behalf without official authorization.')}</li>
+                <li>{t('Never claims approval, rejection, or portal verification without a real source.')}</li>
+                <li>{t('Never treats unknown/missing profile fields as ineligible.')}</li>
+                <li>{t('Never uses AI alone to make final eligibility decisions.')}</li>
+                <li>{t('Never exposes private student documents publicly.')}</li>
               </ul>
             </div>
           </div>
@@ -315,29 +315,29 @@ export function LandingPage() {
 
         <section className="section faq-section">
           <div className="section-heading">
-            <span className="eyebrow">FREQUENTLY ASKED QUESTIONS</span>
-            <h2>Clear answers before you begin.</h2>
+            <span className="eyebrow">{t('FREQUENTLY ASKED QUESTIONS')}</span>
+            <h2>{t('Clear answers before you begin.')}</h2>
           </div>
           <div className="faq-list">
             {faqs.map(([q, a], idx) => (
               <div className={`faq-item ${openFaq === idx ? 'open' : ''}`} key={q}>
                 <button onClick={() => setOpenFaq(openFaq === idx ? -1 : idx)}>
-                  <span>{q}</span>
+                  <span>{t(q)}</span>
                   <ChevronDown size={18} />
                 </button>
-                {openFaq === idx && <p>{a}</p>}
+                {openFaq === idx && <p>{t(a)}</p>}
               </div>
             ))}
           </div>
         </section>
 
         <section className="section final-cta">
-          <span className="eyebrow">READY TO BEGIN?</span>
-          <h2>Make room for<br /><em>what&apos;s possible.</em></h2>
-          <p>Create your reusable profile and check your scholarship readiness today.</p>
+          <span className="eyebrow">{t('READY TO BEGIN?')}</span>
+          <h2>{t('Make room for')}<br /><em>{t('what\'s possible.')}</em></h2>
+          <p>{t('Create your reusable profile and check your scholarship readiness today.')}</p>
           <div className="hero-actions" style={{ justifyContent: 'center' }}>
-            <Link className="btn btn-light" to="/register">Create your free account <ArrowRight size={17} /></Link>
-            <Link className="btn btn-ghost-dark" to="/how-it-works">See how it works</Link>
+            <Link className="btn btn-light" to="/register">{t('Create your free account ')}<ArrowRight size={17} /></Link>
+            <Link className="btn btn-ghost-dark" to="/how-it-works">{t('See how it works')}</Link>
           </div>
         </section>
       </main>
@@ -351,28 +351,27 @@ export function AboutPage() {
     <>
       <Header />
       <main className="public-page">
-        <span className="eyebrow">ABOUT SCHOLARONE</span>
-        <h1>A clearer way to find and prepare for scholarships.</h1>
+        <span className="eyebrow">{t('ABOUT SCHOLARONE')}</span>
+        <h1>{t('A clearer way to find and prepare for scholarships.')}</h1>
         <p>
-          Students often miss financial aid not because they are ineligible, but because scheme guidelines are scattered across portals,
-          documents expire silently, and eligibility rules are written in hard-to-read legal PDFs.
+          {t('Students often miss financial aid not because they are ineligible, but because scheme guidelines are scattered across portals, documents expire silently, and eligibility rules are written in hard-to-read legal PDFs.')}
         </p>
         <div className="public-tiles">
-          <Feature icon={Compass} number="01" arrow={false} title="The Problem" text="Fragmented portals, unclear criteria, and repetitive form entry make students abandon valid scholarships." />
-          <Feature icon={ShieldCheck} number="02" arrow={false} title="How We Help" text="One student profile feeds rule-based eligibility checks, document vaults, readiness checklists, and deadline tracking." />
-          <Feature icon={CalendarCheck} number="03" arrow={false} title="Built for Trust" text="Clear distinction between verified sources, student-reported updates, and sandbox integration demos." />
+          <Feature icon={Compass} number="01" arrow={false} title={t('The Problem')} text={t('Fragmented portals, unclear criteria, and repetitive form entry make students abandon valid scholarships.')} />
+          <Feature icon={ShieldCheck} number="02" arrow={false} title={t('How We Help')} text={t('One student profile feeds rule-based eligibility checks, document vaults, readiness checklists, and deadline tracking.')} />
+          <Feature icon={CalendarCheck} number="03" arrow={false} title={t('Built for Trust')} text={t('Clear distinction between verified sources, student-reported updates, and sandbox integration demos.')} />
         </div>
         <div className="comparison-grid" style={{ marginBottom: 32 }}>
           <div className="panel">
-            <h3>What the platform does</h3>
-            <p className="muted">Helps you discover scholarships, evaluate structured criteria against your saved profile, manage documents privately, complete readiness steps, and track deadlines and reference numbers.</p>
+            <h3>{t('What the platform does')}</h3>
+            <p className="muted">{t('Helps you discover scholarships, evaluate structured criteria against your saved profile, manage documents privately, complete readiness steps, and track deadlines and reference numbers.')}</p>
           </div>
           <div className="panel">
-            <h3>What the platform does not do</h3>
-            <p className="muted">Does not replace official government portals, guarantee awards, submit applications without authorized portal APIs, or fabricate verification statuses.</p>
+            <h3>{t('What the platform does not do')}</h3>
+            <p className="muted">{t('Does not replace official government portals, guarantee awards, submit applications without authorized portal APIs, or fabricate verification statuses.')}</p>
           </div>
         </div>
-        <Link className="btn btn-primary" to="/register">Start your journey <ArrowRight size={17} /></Link>
+        <Link className="btn btn-primary" to="/register">{t('Start your journey ')}<ArrowRight size={17} /></Link>
       </main>
       <Footer />
     </>
@@ -391,18 +390,18 @@ export function HowItWorksPage() {
     <>
       <Header />
       <main className="public-page">
-        <span className="eyebrow">A CLEAR FIVE-STEP JOURNEY</span>
-        <h1>From searching to<br /><em>feeling prepared.</em></h1>
+        <span className="eyebrow">{t('A CLEAR FIVE-STEP JOURNEY')}</span>
+        <h1>{t('From searching to')}<br /><em>{t('feeling prepared.')}</em></h1>
         <div className="steps-list">
           {steps.map(([title, desc], i) => (
             <div className="step-row" key={title}>
               <span>{String(i + 1).padStart(2, '0')}</span>
-              <div><h3>{title}</h3><p>{desc}</p></div>
+              <div><h3>{t(title)}</h3><p>{t(desc)}</p></div>
               <ChevronRight />
             </div>
           ))}
         </div>
-        <Link className="btn btn-primary" to="/register">Create your profile <ArrowRight size={17} /></Link>
+        <Link className="btn btn-primary" to="/register">{t('Create your profile ')}<ArrowRight size={17} /></Link>
       </main>
       <Footer />
     </>
@@ -450,17 +449,17 @@ export function PublicScholarshipsPage() {
 
   const handleSave = async (item) => {
     if (!user) {
-      notify('Please log in or register to save scholarships.', 'info')
+      notify(t('Please log in or register to save scholarships.'), 'info')
       nav('/login')
       return
     }
     try {
       if (item.is_saved) {
         await apiRequest(`/api/scholarships/${item.id}/save`, { method: 'DELETE' })
-        notify('Removed from saved scholarships.')
+        notify(t('Removed from saved scholarships.'))
       } else {
         await apiRequest(`/api/scholarships/${item.id}/save`, { method: 'POST' })
-        notify('Scholarship saved to your list.')
+        notify(t('Scholarship saved to your list.'))
       }
       load()
     } catch (e) {
@@ -472,49 +471,49 @@ export function PublicScholarshipsPage() {
     <>
       <Header />
       <main className="public-page wide-page">
-        <span className="eyebrow">PUBLIC SCHOLARSHIP EXPLORER</span>
-        <h1>Explore opportunities.</h1>
-        <p>Search published scholarships, inspect eligibility criteria and official sources, and sign in to bookmark or check personalized eligibility.</p>
+        <span className="eyebrow">{t('PUBLIC SCHOLARSHIP EXPLORER')}</span>
+        <h1>{t('Explore opportunities.')}</h1>
+        <p>{t('Search published scholarships, inspect eligibility criteria and official sources, and sign in to bookmark or check personalized eligibility.')}</p>
 
         <div className="filter-bar panel">
           <div className="searchbar">
             <Search size={17} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, provider, or keyword..." />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search by name, provider, or keyword...')} />
           </div>
-          <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filter by category">
-            <option value="All">All categories</option>
+          <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label={t('Filter by category')}>
+            <option value="All">{t('All categories')}</option>
             {(data.facets?.categories || []).map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-          <select value={state} onChange={(e) => setState(e.target.value)} aria-label="Filter by state">
-            <option value="All">All states</option>
+          <select value={state} onChange={(e) => setState(e.target.value)} aria-label={t('Filter by state')}>
+            <option value="All">{t('All states')}</option>
             {(data.facets?.states || []).map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
-          <select value={level} onChange={(e) => setLevel(e.target.value)} aria-label="Filter by education level">
-            <option value="All">All levels</option>
+          <select value={level} onChange={(e) => setLevel(e.target.value)} aria-label={t('Filter by education level')}>
+            <option value="All">{t('All levels')}</option>
             {(data.facets?.education_levels || []).map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
-          <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} aria-label="Deadline on or before" title="Deadline on or before" />
-          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort scholarships">
-            <option value="deadline">Soonest deadline</option>
-            <option value="amount">Highest award</option>
-            <option value="relevance">Relevance</option>
+          <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} aria-label={t('Deadline on or before')} title={t('Deadline on or before')} />
+          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label={t('Sort scholarships')}>
+            <option value="deadline">{t('Soonest deadline')}</option>
+            <option value="amount">{t('Highest award')}</option>
+            <option value="relevance">{t('Relevance')}</option>
           </select>
         </div>
 
         {loading ? (
-          <LoadingState message="Loading scholarships..." />
+          <LoadingState message={t('Loading scholarships...')} />
         ) : error ? (
           <ErrorState message={error} onRetry={load} />
         ) : data.items.length === 0 ? (
           <EmptyState
-            title="No scholarships match your filters"
-            text="Try clearing one of your search filters to see more opportunities."
-            actionLabel="Reset filters"
+            title={t('No scholarships match your filters')}
+            text={t('Try clearing one of your search filters to see more opportunities.')}
+            actionLabel={t('Reset filters')}
             onAction={() => { setQ(''); setCategory('All'); setState('All'); setLevel('All'); setDeadline('') }}
           />
         ) : (
           <>
-            <p className="results-count">Showing {data.items.length} of {data.total} scholarship(s)</p>
+            <p className="results-count">{t('Showing {shown} of {total} scholarship(s)', { shown: data.items.length, total: data.total })}</p>
             <div className="scholarship-grid">
               {data.items.map((s, i) => (
                 <ScholarshipCard key={s.id} item={s} index={i} onToggleSave={handleSave} showEligibility={Boolean(user)} />
@@ -553,17 +552,17 @@ export function PublicScholarshipDetailPage() {
 
   const handleSave = async () => {
     if (!user) {
-      notify('Log in to save this scholarship.', 'info')
+      notify(t('Log in to save this scholarship.'), 'info')
       nav('/login')
       return
     }
     try {
       if (item.is_saved) {
         await apiRequest(`/api/scholarships/${item.id}/save`, { method: 'DELETE' })
-        notify('Removed from saved scholarships.')
+        notify(t('Removed from saved scholarships.'))
       } else {
         await apiRequest(`/api/scholarships/${item.id}/save`, { method: 'POST' })
-        notify('Saved to your list.')
+        notify(t('Saved to your list.'))
       }
       load()
     } catch (e) {
@@ -575,7 +574,7 @@ export function PublicScholarshipDetailPage() {
     <>
       <Header />
       <main className="public-page wide-page">
-        <Link className="text-link" to="/scholarships" style={{ marginBottom: 18 }}>← Back to explorer</Link>
+        <Link className="text-link" to="/scholarships" style={{ marginBottom: 18 }}>{t('← Back to explorer')}</Link>
         {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={load} /> : item && (
           <div className="detail-layout">
             <section className="panel">
@@ -587,51 +586,51 @@ export function PublicScholarshipDetailPage() {
               <h2>{item.name}</h2>
               <p className="muted">{item.provider} · {item.education_level}</p>
               <div className="detail-stats">
-                <div><small>Award / Benefits</small><b>{item.award_amount_display}</b></div>
-                <div><small>Application window</small><b>{formatDate(item.application_start_date)} – {formatDate(item.application_end_date)}</b></div>
-                <div><small>Source verified</small><b>{formatDate(item.last_verified_at)}</b></div>
+                <div><small>{t('Award / Benefits')}</small><b>{item.award_amount_display}</b></div>
+                <div><small>{t('Application window')}</small><b>{formatDate(item.application_start_date)} – {formatDate(item.application_end_date)}</b></div>
+                <div><small>{t('Source verified')}</small><b>{formatDate(item.last_verified_at)}</b></div>
               </div>
-              <h3>About this scholarship</h3>
+              <h3>{t('About this scholarship')}</h3>
               <p>{item.description}</p>
-              {item.benefits && <><h3>Benefits</h3><p>{item.benefits}</p></>}
-              <h3>Structured Eligibility Criteria</h3>
+              {item.benefits && <><h3>{t('Benefits')}</h3><p>{item.benefits}</p></>}
+              <h3>{t('Structured Eligibility Criteria')}</h3>
               {(item.eligibility_rules || []).map((r) => (
                 <div className="criteria-row" key={r.id}>
                   <span className="criteria-pending"><Target size={15} /></span>
                   <div>
                     <b>{r.label}</b>
-                    <small>{r.is_mandatory ? 'Mandatory rule' : 'Preference / informational'}{r.verification_required ? ' · Document verification required' : ''}</small>
+                    <small>{r.is_mandatory ? t('Mandatory rule') : t('Preference / informational')}{r.verification_required ? t(' · Document verification required') : ''}</small>
                   </div>
                 </div>
               ))}
-              <h3>Required Documents</h3>
+              <h3>{t('Required Documents')}</h3>
               {(item.required_documents || []).map((d) => (
                 <div className="criteria-row" key={d.id}>
                   <span className="criteria-ok"><FileCheck2 size={15} /></span>
                   <div>
                     <b>{d.label}</b>
-                    <small>{d.is_mandatory ? 'Mandatory' : 'If applicable'} · {d.accepted_formats} (max {d.max_size_mb} MB)</small>
+                    <small>{d.is_mandatory ? t('Mandatory') : t('If applicable')} · {d.accepted_formats}{t(' (max ')}{d.max_size_mb}{t(' MB)')}</small>
                   </div>
                 </div>
               ))}
               {item.application_instructions && (
-                <><h3>Application Instructions</h3><p>{item.application_instructions}</p></>
+                <><h3>{t('Application Instructions')}</h3><p>{item.application_instructions}</p></>
               )}
             </section>
             <aside className="panel detail-aside">
-              <h3>Ready to check fit?</h3>
-              <p>Sign in with your student profile to run a rule-based eligibility check and prepare your application.</p>
+              <h3>{t('Ready to check fit?')}</h3>
+              <p>{t('Sign in with your student profile to run a rule-based eligibility check and prepare your application.')}</p>
               <Link className="btn btn-primary btn-full" to={user ? `/student/scholarships/${item.id}` : '/register'}>
-                {user ? 'Open in student workspace' : 'Register to apply'} <ArrowRight size={16} />
+                {user ? t('Open in student workspace') : t('Register to apply')} <ArrowRight size={16} />
               </Link>
               <button className="btn btn-outline btn-full" onClick={handleSave}>
                 <Bookmark size={16} fill={item.is_saved ? 'currentColor' : 'none'} />
-                {item.is_saved ? 'Saved' : 'Save scholarship'}
+                {item.is_saved ? t('Saved') : t('Save scholarship')}
               </button>
               <a className="btn btn-outline btn-full" href={item.official_url} target="_blank" rel="noreferrer">
-                Official portal <ExternalLink size={15} />
+                {t('Official portal ')}<ExternalLink size={15} />
               </a>
-              <p className="tiny-note">Source: {item.source_name}. Always verify latest deadlines and rules directly on the official portal.</p>
+              <p className="tiny-note">{t('Source: ')}{item.source_name}{t('. Always verify latest deadlines and rules directly on the official portal.')}</p>
             </aside>
           </div>
         )}

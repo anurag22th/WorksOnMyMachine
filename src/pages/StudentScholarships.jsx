@@ -11,6 +11,7 @@ import {
 } from '../components/UI'
 import { apiRequest } from '../api/client'
 import { useToast } from '../context/ToastContext'
+import { t } from '../i18n'
 
 export function DiscoverScholarshipsPage() {
   const { notify } = useToast()
@@ -53,10 +54,10 @@ export function DiscoverScholarshipsPage() {
     try {
       if (item.is_saved) {
         await apiRequest(`/api/scholarships/${item.id}/save`, { method: 'DELETE' })
-        notify('Removed from saved scholarships.')
+        notify(t('Removed from saved scholarships.'))
       } else {
         await apiRequest(`/api/scholarships/${item.id}/save`, { method: 'POST' })
-        notify('Scholarship saved!')
+        notify(t('Scholarship saved!'))
       }
       load()
     } catch (e) {
@@ -67,43 +68,43 @@ export function DiscoverScholarshipsPage() {
   return (
     <WorkspaceShell
       type="student"
-      eyebrow="DISCOVERY"
-      title="Discover Scholarships"
-      subtitle="Search, filter, bookmark, and sort scholarships by relevance, deadline, or rule-based eligibility match."
+      eyebrow={t('DISCOVERY')}
+      title={t('Discover Scholarships')}
+      subtitle={t('Search, filter, bookmark, and sort scholarships by relevance, deadline, or rule-based eligibility match.')}
     >
       <div className="filter-bar panel">
         <div className="searchbar">
           <Search size={17} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search scholarships or providers..." />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search scholarships or providers...')} />
         </div>
         <select value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="All">All categories</option>
+          <option value="All">{t('All categories')}</option>
           {(data.facets?.categories || []).map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
         <select value={state} onChange={(e) => setState(e.target.value)}>
-          <option value="All">All states</option>
+          <option value="All">{t('All states')}</option>
           {(data.facets?.states || []).map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
         <select value={level} onChange={(e) => setLevel(e.target.value)}>
-          <option value="All">All levels</option>
+          <option value="All">{t('All levels')}</option>
           {(data.facets?.education_levels || []).map((l) => <option key={l} value={l}>{l}</option>)}
         </select>
         <select value={sort} onChange={(e) => setSort(e.target.value)}>
-          <option value="relevance">Sort: Relevance</option>
-          <option value="eligibility">Sort: Eligibility match</option>
-          <option value="deadline">Sort: Soonest deadline</option>
-          <option value="amount">Sort: Highest award</option>
+          <option value="relevance">{t('Sort: Relevance')}</option>
+          <option value="eligibility">{t('Sort: Eligibility match')}</option>
+          <option value="deadline">{t('Sort: Soonest deadline')}</option>
+          <option value="amount">{t('Sort: Highest award')}</option>
         </select>
         <button className={`pill-toggle ${savedOnly ? 'selected' : ''}`} onClick={() => setSavedOnly(!savedOnly)}>
-          <Bookmark size={14} fill={savedOnly ? 'currentColor' : 'none'} /> Saved only
+          <Bookmark size={14} fill={savedOnly ? 'currentColor' : 'none'} />{t(' Saved only')}
         </button>
       </div>
 
       {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={load} /> : data.items.length === 0 ? (
         <EmptyState
-          title={savedOnly ? 'No saved scholarships yet' : 'No scholarships found'}
-          text={savedOnly ? 'Click the bookmark icon on any scholarship to save it for quick access.' : 'Try clearing your search filters.'}
-          actionLabel="Show all scholarships"
+          title={savedOnly ? t('No saved scholarships yet') : t('No scholarships found')}
+          text={savedOnly ? t('Click the bookmark icon on any scholarship to save it for quick access.') : t('Try clearing your search filters.')}
+          actionLabel={t('Show all scholarships')}
           onAction={() => { setQ(''); setCategory('All'); setState('All'); setLevel('All'); setSavedOnly(false) }}
         />
       ) : (
@@ -157,10 +158,10 @@ export function StudentScholarshipDetailPage() {
     try {
       if (item.is_saved) {
         await apiRequest(`/api/scholarships/${item.id}/save`, { method: 'DELETE' })
-        notify('Removed from saved list.')
+        notify(t('Removed from saved list.'))
       } else {
         await apiRequest(`/api/scholarships/${item.id}/save`, { method: 'POST' })
-        notify('Scholarship saved to your list.')
+        notify(t('Scholarship saved to your list.'))
       }
       load()
     } catch (e) {
@@ -180,9 +181,9 @@ export function StudentScholarshipDetailPage() {
   return (
     <WorkspaceShell
       type="student"
-      eyebrow="SCHOLARSHIP DETAILS"
-      title={item?.name || 'Scholarship Details'}
-      subtitle={item ? `${item.provider} · ${item.category} · ${item.state}` : 'Loading details...'}
+      eyebrow={t('SCHOLARSHIP DETAILS')}
+      title={item?.name || t('Scholarship Details')}
+      subtitle={item ? `${item.provider} · ${item.category} · ${item.state}` : t('Loading details...')}
     >
       {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={load} /> : item && (
         <div className="detail-layout">
@@ -192,66 +193,66 @@ export function StudentScholarshipDetailPage() {
               {elig && <EligibilityBadge status={elig.status} score={elig.match_score} />}
             </div>
             <div className="detail-stats">
-              <div><small>Award amount</small><b>{item.award_amount_display}</b></div>
-              <div><small>Deadline</small><b>{formatDate(item.application_end_date)}</b></div>
-              <div><small>Source verified</small><b>{formatDate(item.last_verified_at)}</b></div>
+              <div><small>{t('Award amount')}</small><b>{item.award_amount_display}</b></div>
+              <div><small>{t('Deadline')}</small><b>{formatDate(item.application_end_date)}</b></div>
+              <div><small>{t('Source verified')}</small><b>{formatDate(item.last_verified_at)}</b></div>
             </div>
-            <h3>About this scholarship</h3>
+            <h3>{t('About this scholarship')}</h3>
             <p>{item.description}</p>
-            {item.benefits && <><h3>Benefits</h3><p>{item.benefits}</p></>}
+            {item.benefits && <><h3>{t('Benefits')}</h3><p>{item.benefits}</p></>}
             {elig && (
               <>
-                <h3>Eligibility breakdown (Rule-based)</h3>
+                <h3>{t('Eligibility breakdown (Rule-based)')}</h3>
                 <p className="muted">{elig.summary}</p>
                 {elig.matched.map((r) => (
                   <div className="criteria-row" key={`m-${r.rule_id}`}>
                     <span className="criteria-ok"><Check size={15} /></span>
-                    <div><b>{r.label}</b><small>Matched · Your profile: {r.actual}</small></div>
+                    <div><b>{r.label}</b><small>{t('Matched · Your profile: ')}{r.actual}</small></div>
                   </div>
                 ))}
                 {elig.missing.map((r) => (
                   <div className="criteria-row" key={`mi-${r.rule_id}`}>
                     <span className="criteria-pending"><CircleAlert size={15} /></span>
-                    <div><b>{r.label}</b><small>Missing info ({r.field_label}) — not treated as ineligible</small></div>
+                    <div><b>{r.label}</b><small>{t('Missing info (')}{r.field_label}{t(') — not treated as ineligible')}</small></div>
                   </div>
                 ))}
                 {elig.not_matched.map((r) => (
                   <div className="criteria-row" key={`nm-${r.rule_id}`}>
                     <span className="criteria-no"><X size={15} /></span>
-                    <div><b>{r.label}</b><small>Expected: {r.expected} · Your profile: {r.actual}</small></div>
+                    <div><b>{r.label}</b><small>{t('Expected: ')}{r.expected}{t(' · Your profile: ')}{r.actual}</small></div>
                   </div>
                 ))}
               </>
             )}
-            <h3>Required Documents</h3>
+            <h3>{t('Required Documents')}</h3>
             {(item.required_documents || []).map((d) => (
               <div className="criteria-row" key={d.id}>
                 <span className="criteria-ok"><FileCheck2 size={15} /></span>
-                <div><b>{d.label}</b><small>{d.is_mandatory ? 'Mandatory' : 'Optional / if applicable'} · {d.accepted_formats} · max {d.max_size_mb} MB</small></div>
+                <div><b>{d.label}</b><small>{d.is_mandatory ? t('Mandatory') : t('Optional / if applicable')} · {d.accepted_formats}{t(' · max ')}{d.max_size_mb}{t(' MB')}</small></div>
               </div>
             ))}
             {item.application_instructions && (
-              <><h3>Official Application Instructions</h3><p>{item.application_instructions}</p></>
+              <><h3>{t('Official Application Instructions')}</h3><p>{item.application_instructions}</p></>
             )}
           </section>
 
           <aside className="panel detail-aside">
-            <h3>Next steps</h3>
-            <p>Prepare your documents and scholarship-specific fields before opening the official portal.</p>
+            <h3>{t('Next steps')}</h3>
+            <p>{t('Prepare your documents and scholarship-specific fields before opening the official portal.')}</p>
             <button className="btn btn-primary btn-full" onClick={handlePrepare}>
-              Prepare Application <ArrowRight size={16} />
+              {t('Prepare Application ')}<ArrowRight size={16} />
             </button>
             <button className="btn btn-outline btn-full" onClick={handleSave}>
               <Bookmark size={16} fill={item.is_saved ? 'currentColor' : 'none'} />
-              {item.is_saved ? 'Saved' : 'Save scholarship'}
+              {item.is_saved ? t('Saved') : t('Save scholarship')}
             </button>
             <a className="btn btn-outline btn-full" href={item.official_url} target="_blank" rel="noreferrer">
-              Official portal <ExternalLink size={15} />
+              {t('Official portal ')}<ExternalLink size={15} />
             </a>
             <Link className="btn btn-outline btn-full" to="/student/assistant">
-              Ask AI Assistant
+              {t('Ask AI Assistant')}
             </Link>
-            <p className="tiny-note">Source: {item.source_name}. Opening the official portal does NOT automatically submit your application.</p>
+            <p className="tiny-note">{t('Source: ')}{item.source_name}{t('. Opening the official portal does NOT automatically submit your application.')}</p>
           </aside>
         </div>
       )}
@@ -285,10 +286,10 @@ export function EligibilityAssessmentPage() {
   return (
     <WorkspaceShell
       type="student"
-      eyebrow="RULE-BASED ENGINE"
-      title="Eligibility Assessment"
-      subtitle="Transparent comparison between your saved profile and every published scholarship’s structured rules. Missing info is never treated as ineligible."
-      actions={<Link className="btn btn-outline btn-small" to="/student/profile-setup">Update profile</Link>}
+      eyebrow={t('RULE-BASED ENGINE')}
+      title={t('Eligibility Assessment')}
+      subtitle={t('Transparent comparison between your saved profile and every published scholarship’s structured rules. Missing info is never treated as ineligible.')}
+      actions={<Link className="btn btn-outline btn-small" to="/student/profile-setup">{t('Update profile')}</Link>}
     >
       <div className="filter-pills" style={{ marginBottom: 18 }}>
         {['All', 'Eligible', 'Possibly Eligible', 'Insufficient Information', 'Not Eligible'].map((f) => (
@@ -299,7 +300,7 @@ export function EligibilityAssessmentPage() {
       </div>
 
       {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={load} /> : shown.length === 0 ? (
-        <EmptyState icon={ShieldCheck} title="No scholarships in this category" text="Choose another filter or update your student profile." />
+        <EmptyState icon={ShieldCheck} title={t('No scholarships in this category')} text={t('Choose another filter or update your student profile.')} />
       ) : (
         <div className="stack-list">
           {shown.map((ev) => (
@@ -314,26 +315,26 @@ export function EligibilityAssessmentPage() {
                   <p>{ev.summary}</p>
                 </div>
                 <div className="btn-row">
-                  <Link className="btn btn-outline btn-small" to={`/student/scholarships/${ev.scholarship_id}`}>Details</Link>
-                  <Link className="btn btn-primary btn-small" to={`/student/readiness/${ev.scholarship_id}`}>Prepare <ArrowRight size={14} /></Link>
+                  <Link className="btn btn-outline btn-small" to={`/student/scholarships/${ev.scholarship_id}`}>{t('Details')}</Link>
+                  <Link className="btn btn-primary btn-small" to={`/student/readiness/${ev.scholarship_id}`}>{t('Prepare ')}<ArrowRight size={14} /></Link>
                 </div>
               </div>
               <div className="elig-columns">
                 <div>
-                  <h4>Matched ({ev.matched.length})</h4>
-                  {ev.matched.length === 0 ? <small className="muted">None yet</small> : ev.matched.map((r) => (
+                  <h4>{t('Matched (')}{ev.matched.length})</h4>
+                  {ev.matched.length === 0 ? <small className="muted">{t('None yet')}</small> : ev.matched.map((r) => (
                     <div className="mini-crit ok" key={`m-${r.rule_id}`}><Check size={13} /> {r.label}</div>
                   ))}
                 </div>
                 <div>
-                  <h4>Missing Info ({ev.missing.length})</h4>
-                  {ev.missing.length === 0 ? <small className="muted">None</small> : ev.missing.map((r) => (
-                    <div className="mini-crit warn" key={`mi-${r.rule_id}`}><CircleAlert size={13} /> {r.field_label} needed</div>
+                  <h4>{t('Missing Info (')}{ev.missing.length})</h4>
+                  {ev.missing.length === 0 ? <small className="muted">{t('None')}</small> : ev.missing.map((r) => (
+                    <div className="mini-crit warn" key={`mi-${r.rule_id}`}><CircleAlert size={13} /> {r.field_label}{t(' needed')}</div>
                   ))}
                 </div>
                 <div>
-                  <h4>Not Matched ({ev.not_matched.length})</h4>
-                  {ev.not_matched.length === 0 ? <small className="muted">None</small> : ev.not_matched.map((r) => (
+                  <h4>{t('Not Matched (')}{ev.not_matched.length})</h4>
+                  {ev.not_matched.length === 0 ? <small className="muted">{t('None')}</small> : ev.not_matched.map((r) => (
                     <div className="mini-crit bad" key={`nm-${r.rule_id}`}><X size={13} /> {r.label}</div>
                   ))}
                 </div>

@@ -9,6 +9,7 @@ import {
 } from '../components/UI'
 import { apiRequest, downloadProtectedFile, fetchProtectedBlobUrl } from '../api/client'
 import { useToast } from '../context/ToastContext'
+import { t } from '../i18n'
 
 export function DocumentsVaultPage() {
   const { notify } = useToast()
@@ -36,7 +37,7 @@ export function DocumentsVaultPage() {
   const handleDelete = async () => {
     try {
       await apiRequest(`/api/documents/${deleteTarget.id}`, { method: 'DELETE' })
-      notify('Document deleted from your vault.')
+      notify(t('Document deleted from your vault.'))
       setDeleteTarget(null)
       load()
     } catch (e) {
@@ -51,7 +52,7 @@ export function DocumentsVaultPage() {
     fd.append('file', file)
     try {
       await apiRequest(`/api/documents/${replaceTarget.id}/replace`, { method: 'PUT', body: fd, isFormData: true })
-      notify(`Replaced "${replaceTarget.title}" with new version.`)
+      notify(t('Replaced "{title}" with new version.', { title: replaceTarget.title }))
       setReplaceTarget(null)
       load()
     } catch (err) {
@@ -62,25 +63,25 @@ export function DocumentsVaultPage() {
   return (
     <WorkspaceShell
       type="student"
-      eyebrow="PRIVATE DOCUMENT VAULT"
-      title="My Documents"
-      subtitle="Upload, preview, download, replace, or delete your scholarship documents securely. Private files are never publicly exposed."
-      actions={<Link className="btn btn-primary btn-small" to="/student/upload"><Upload size={15} /> Upload document</Link>}
+      eyebrow={t('PRIVATE DOCUMENT VAULT')}
+      title={t('My Documents')}
+      subtitle={t('Upload, preview, download, replace, or delete your scholarship documents securely. Private files are never publicly exposed.')}
+      actions={<Link className="btn btn-primary btn-small" to="/student/upload"><Upload size={15} />{t(' Upload document')}</Link>}
     >
       {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={load} /> : docs.length === 0 ? (
         <div className="panel">
           <EmptyState
             icon={CloudUpload}
-            title="Your document vault is empty"
-            text="Upload only the certificates needed for scholarships you plan to apply for (PDF, JPG, PNG, or WEBP up to 5 MB)."
-            actionLabel="Upload your first document"
+            title={t('Your document vault is empty')}
+            text={t('Upload only the certificates needed for scholarships you plan to apply for (PDF, JPG, PNG, or WEBP up to 5 MB).')}
+            actionLabel={t('Upload your first document')}
             actionTo="/student/upload"
           />
         </div>
       ) : (
         <div className="panel">
           <div className="panel-heading">
-            <div><h3>Stored documents ({docs.length})</h3><p>Only accessible by your authenticated account</p></div>
+            <div><h3>{t('Stored documents (')}{docs.length})</h3><p>{t('Only accessible by your authenticated account')}</p></div>
           </div>
           {docs.map((doc) => (
             <div className="document-row" key={doc.id}>
@@ -88,25 +89,25 @@ export function DocumentsVaultPage() {
               <div>
                 <b>{doc.title}</b>
                 <small>
-                  {doc.category.replace(/_/g, ' ')} · {doc.original_filename} · {formatBytes(doc.size_bytes)} · v{doc.version}
-                  {doc.expiry_date ? ` · Expires ${formatDate(doc.expiry_date)}` : ''}
+                  {t(doc.category.replace(/_/g, ' '))} · {doc.original_filename} · {formatBytes(doc.size_bytes)}{t(' · v')}{doc.version}
+                  {doc.expiry_date ? ` · ${t('Expires {date}', { date: formatDate(doc.expiry_date) })}` : ''}
                 </small>
               </div>
               <StatusPill status={doc.status.replace(/_/g, ' ')} />
               <div className="row-actions">
-                <Link className="icon-button" to={`/student/document-preview/${doc.id}`} title="Preview"><Eye size={15} /></Link>
+                <Link className="icon-button" to={`/student/document-preview/${doc.id}`} title={t('Preview')}><Eye size={15} /></Link>
                 <button
                   className="icon-button"
-                  title="Download"
+                  title={t('Download')}
                   onClick={() => downloadProtectedFile(`/api/documents/${doc.id}/file?download=true`, doc.original_filename).catch((e) => notify(e.message, 'error'))}
                 >
                   <Download size={15} />
                 </button>
-                <label className="icon-button" title="Replace file" onClick={() => setReplaceTarget(doc)}>
+                <label className="icon-button" title={t('Replace file')} onClick={() => setReplaceTarget(doc)}>
                   <RefreshCw size={15} />
                   <input type="file" hidden accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={handleReplace} />
                 </label>
-                <button className="icon-button danger-icon" title="Delete" onClick={() => setDeleteTarget(doc)}>
+                <button className="icon-button danger-icon" title={t('Delete')} onClick={() => setDeleteTarget(doc)}>
                   <Trash2 size={15} />
                 </button>
               </div>
@@ -117,9 +118,9 @@ export function DocumentsVaultPage() {
 
       <ConfirmModal
         open={Boolean(deleteTarget)}
-        title="Delete document?"
-        message={`Are you sure you want to permanently delete "${deleteTarget?.title}"?`}
-        confirmLabel="Delete document"
+        title={t('Delete document?')}
+        message={t('Are you sure you want to permanently delete "{title}"?', { title: deleteTarget?.title })}
+        confirmLabel={t('Delete document')}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />
@@ -161,15 +162,15 @@ export function DocumentUploadPage() {
     e.preventDefault()
     setError('')
     if (!file) {
-      setError('Please select a file to upload.')
+      setError(t('Please select a file to upload.'))
       return
     }
     if (file.size > 5 * 1024 * 1024) {
-      setError('File must be 5 MB or smaller.')
+      setError(t('File must be 5 MB or smaller.'))
       return
     }
     if (!category) {
-      setError('Please choose a document category.')
+      setError(t('Please choose a document category.'))
       return
     }
     const fd = new FormData()
@@ -182,7 +183,7 @@ export function DocumentUploadPage() {
     setUploading(true)
     try {
       await apiRequest('/api/documents/upload', { method: 'POST', body: fd, isFormData: true })
-      notify('Document uploaded securely to your vault.')
+      notify(t('Document uploaded securely to your vault.'))
       nav(scholarshipId ? `/student/readiness/${scholarshipId}` : '/student/documents')
     } catch (err) {
       setError(err.message)
@@ -194,39 +195,39 @@ export function DocumentUploadPage() {
   return (
     <WorkspaceShell
       type="student"
-      eyebrow="DOCUMENT VAULT"
-      title="Upload Document"
-      subtitle="Supported formats: PDF, JPG, PNG, WEBP (max 5 MB). Files are validated on the server and kept private."
+      eyebrow={t('DOCUMENT VAULT')}
+      title={t('Upload Document')}
+      subtitle={t('Supported formats: PDF, JPG, PNG, WEBP (max 5 MB). Files are validated on the server and kept private.')}
     >
       <form className="panel form-panel" onSubmit={handleSubmit}>
         {error && <div className="inline-alert alert-error">{error}</div>}
         <label>
-          Document category
+          {t('Document category')}
           <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            {categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+            {categories.map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}
           </select>
         </label>
         <label>
-          Document title
-          <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Class 12 Board Marksheet" />
+          {t('Document title')}
+          <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('e.g. Class 12 Board Marksheet')} />
         </label>
         <label>
-          Expiry date (optional — e.g. for income certificate)
+          {t('Expiry date (optional — e.g. for income certificate)')}
           <input type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
         </label>
         <label>
-          Notes (optional)
-          <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Issuing authority or renewal note" />
+          {t('Notes (optional)')}
+          <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('Issuing authority or renewal note')} />
         </label>
         <label className="upload-dropzone">
           <CloudUpload size={28} />
-          <span>{file ? `${file.name} (${formatBytes(file.size)})` : 'Click to choose PDF, JPG, PNG, or WEBP'}</span>
+          <span>{file ? `${file.name} (${formatBytes(file.size)})` : t('Click to choose PDF, JPG, PNG, or WEBP')}</span>
           <input type="file" hidden accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setFile(e.target.files?.[0] || null)} />
         </label>
         <div className="btn-row">
-          <Link className="btn btn-outline btn-small" to="/student/documents">Cancel</Link>
+          <Link className="btn btn-outline btn-small" to="/student/documents">{t('Cancel')}</Link>
           <button className="btn btn-primary btn-small" disabled={uploading}>
-            <Upload size={15} /> {uploading ? 'Uploading & validating...' : 'Upload document'}
+            <Upload size={15} /> {uploading ? t('Uploading & validating...') : t('Upload document')}
           </button>
         </div>
       </form>
@@ -261,18 +262,18 @@ export function DocumentPreviewPage() {
   return (
     <WorkspaceShell
       type="student"
-      eyebrow="PRIVATE PREVIEW"
-      title={meta?.title || 'Document Preview'}
+      eyebrow={t('PRIVATE PREVIEW')}
+      title={meta?.title || t('Document Preview')}
       subtitle={meta ? `${meta.original_filename} · ${formatBytes(meta.size_bytes)} · v${meta.version}` : ''}
       actions={
         <div className="btn-row">
-          <Link className="btn btn-outline btn-small" to="/student/documents">← Back to vault</Link>
+          <Link className="btn btn-outline btn-small" to="/student/documents">{t('← Back to vault')}</Link>
           {meta && (
             <button
               className="btn btn-primary btn-small"
               onClick={() => downloadProtectedFile(`/api/documents/${meta.id}/file?download=true`, meta.original_filename).catch((e) => notify(e.message, 'error'))}
             >
-              <Download size={15} /> Download
+              <Download size={15} />{t(' Download')}
             </button>
           )}
         </div>

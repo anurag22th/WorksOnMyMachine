@@ -87,6 +87,15 @@ Copy `.env.example` to `.env` if you want to customize settings:
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` *(optional — local calendar & `.ics` export work without them)*
 - `SMTP_HOST` *(optional — in development, password reset shows a local dev OTP preview)*
 
+## Google Calendar Sync
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**.
+2. Configure the OAuth consent screen (External, Testing) and add your Google account as a test user.
+3. Create an **OAuth client ID** of type **Web application** with the authorised redirect URI `http://localhost:5173/api/calendar/google/callback`.
+4. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, then restart the backend.
+5. In the app, open **Deadlines & Calendar** and choose **Connect Google Calendar**, then **Sync now**.
+
+Sync is one-way (ScholarOne to Google) and covers deadlines of saved or started scholarships plus your reminders. While the consent screen is in Testing mode, Google expires the connection after 7 days.
+
 ## Transparency & External Integrations
 - **NSP / MahaDBT**: Official submission and verification APIs require government authorization. ScholarOne provides modular sandbox adapters returning mock payloads clearly tagged `is_sandbox: true` and never scrapes portals or claims unverified submissions.
 - **Scholarship Dates & Amounts**: Reference cycle values are seeded for demonstration and linked to real official portal domains (`scholarships.gov.in`, `online-inspire.gov.in`, `mahadbt.maharashtra.gov.in`). Always verify current criteria and deadlines on the official portal.

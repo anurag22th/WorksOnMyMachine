@@ -10,6 +10,8 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { apiRequest } from '../api/client'
+import { t } from '../i18n'
+import { LanguageSwitcher } from '../context/LanguageContext'
 
 const publicLinks = [
   ['About', '/about'],
@@ -59,41 +61,43 @@ export function Header() {
     <header className="site-header">
       <Link className="brand" to="/">
         <span className="brand-icon"><GraduationCap size={24} /></span>
-        <span><b>ScholarOne</b><small>Your Scholarship Companion</small></span>
+        <span><b>{t('ScholarOne')}</b><small>{t('Your Scholarship Companion')}</small></span>
       </Link>
       <nav className="desktop-nav">
         {publicLinks.map(([name, path]) => (
-          <NavLink key={path} to={path}>{name}</NavLink>
+          <NavLink key={path} to={path}>{t(name)}</NavLink>
         ))}
       </nav>
       <div className="header-actions">
+        <LanguageSwitcher />
         {user ? (
           <Link className="btn btn-primary btn-small" to={homeUrl}>
-            Open workspace <ArrowRight size={15} />
+            {t('Open workspace ')}<ArrowRight size={15} />
           </Link>
         ) : (
           <>
-            <Link className="login-link" to="/login">Log in</Link>
+            <Link className="login-link" to="/login">{t('Log in')}</Link>
             <Link className="btn btn-primary btn-small" to="/register">
-              Get started <ArrowRight size={15} />
+              {t('Get started ')}<ArrowRight size={15} />
             </Link>
           </>
         )}
       </div>
-      <button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Toggle navigation">
+      <button className="mobile-menu" onClick={() => setOpen(!open)} aria-label={t('Toggle navigation')}>
         {open ? <X /> : <Menu />}
       </button>
       {open && (
         <div className="mobile-nav">
+          <LanguageSwitcher />
           {publicLinks.map(([name, path]) => (
-            <Link key={path} to={path} onClick={() => setOpen(false)}>{name}</Link>
+            <Link key={path} to={path} onClick={() => setOpen(false)}>{t(name)}</Link>
           ))}
           {user ? (
-            <Link to={homeUrl} onClick={() => setOpen(false)}>Open workspace</Link>
+            <Link to={homeUrl} onClick={() => setOpen(false)}>{t('Open workspace')}</Link>
           ) : (
             <>
-              <Link to="/login" onClick={() => setOpen(false)}>Log in</Link>
-              <Link to="/register" onClick={() => setOpen(false)}>Get started</Link>
+              <Link to="/login" onClick={() => setOpen(false)}>{t('Log in')}</Link>
+              <Link to="/register" onClick={() => setOpen(false)}>{t('Get started')}</Link>
             </>
           )}
         </div>
@@ -109,30 +113,29 @@ export function Footer() {
         <div>
           <Link className="brand brand-white" to="/">
             <span className="brand-icon"><GraduationCap size={22} /></span>
-            <span><b>ScholarOne</b><small>Your Scholarship Companion</small></span>
+            <span><b>{t('ScholarOne')}</b><small>{t('Your Scholarship Companion')}</small></span>
           </Link>
           <p className="footer-note">
-            One Student Profile. Multiple Opportunities. Clear Next Steps.
-            Always verify final rules and submit applications directly on official scholarship portals.
+            {t('One Student Profile. Multiple Opportunities. Clear Next Steps. Always verify final rules and submit applications directly on official scholarship portals.')}
           </p>
         </div>
         <div>
-          <h4>Platform</h4>
-          <Link to="/scholarships">Explore Scholarships</Link>
-          <Link to="/how-it-works">How It Works</Link>
-          <Link to="/about">About & Transparency</Link>
+          <h4>{t('Platform')}</h4>
+          <Link to="/scholarships">{t('Explore Scholarships')}</Link>
+          <Link to="/how-it-works">{t('How It Works')}</Link>
+          <Link to="/about">{t('About & Transparency')}</Link>
         </div>
         <div>
-          <h4>Access</h4>
-          <Link to="/register">Student Registration</Link>
-          <Link to="/login">Log In</Link>
-          <Link to="/developer">Developer Portal</Link>
+          <h4>{t('Access')}</h4>
+          <Link to="/register">{t('Student Registration')}</Link>
+          <Link to="/login">{t('Log In')}</Link>
+          <Link to="/developer">{t('Developer Portal')}</Link>
         </div>
         <div>
-          <h4>Contact & Notice</h4>
-          <span>Support: support@scholarone.local</span>
-          <span>Live gov portal APIs require official authorization.</span>
-          <small>© 2026 ScholarOne</small>
+          <h4>{t('Contact & Notice')}</h4>
+          <span>{t('Support: support@scholarone.local')}</span>
+          <span>{t('Live gov portal APIs require official authorization.')}</span>
+          <small>{t('© 2026 ScholarOne')}</small>
         </div>
       </div>
     </footer>
@@ -166,7 +169,7 @@ export function WorkspaceShell({ type, title, subtitle, eyebrow, actions, childr
 
   const handleLogout = async () => {
     await logout()
-    notify('You have been logged out.')
+    notify(t('You have been logged out.'))
     nav('/login')
   }
 
@@ -180,22 +183,22 @@ export function WorkspaceShell({ type, title, subtitle, eyebrow, actions, childr
             <span className="brand-icon"><GraduationCap size={22} /></span>
             {!collapsed && (
               <span>
-                <b>ScholarOne</b>
-                <small>{type === 'student' ? 'Student space' : type === 'admin' ? 'Admin console' : 'Developer portal'}</small>
+                <b>{t('ScholarOne')}</b>
+                <small>{type === 'student' ? t('Student space') : type === 'admin' ? t('Admin console') : t('Developer portal')}</small>
               </span>
             )}
           </Link>
           <button
             className="collapse-btn"
             onClick={() => setCollapsed(!collapsed)}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
+            title={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
           >
             {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </button>
         </div>
 
-        {!collapsed && <div className="side-label">{type.toUpperCase()} MENU</div>}
+        {!collapsed && <div className="side-label">{t(`${type.toUpperCase()} MENU`)}</div>}
         <nav className="side-nav">
           {items.map(([label, path, Icon]) => (
             <NavLink
@@ -204,10 +207,10 @@ export function WorkspaceShell({ type, title, subtitle, eyebrow, actions, childr
               end={path === '/developer'}
               className={({ isActive }) => `side-link ${isActive ? 'active' : ''}`}
               onClick={() => setMenuOpen(false)}
-              title={collapsed ? label : undefined}
+              title={collapsed ? t(label) : undefined}
             >
               <Icon size={18} />
-              {!collapsed && <span>{label}</span>}
+              {!collapsed && <span>{t(label)}</span>}
               {!collapsed && label === 'Notifications' && unread > 0 && (
                 <span className="nav-count">{unread}</span>
               )}
@@ -216,19 +219,19 @@ export function WorkspaceShell({ type, title, subtitle, eyebrow, actions, childr
         </nav>
 
         <div className="sidebar-bottom">
-          <Link className="side-link" to="/" title="Back to website">
+          <Link className="side-link" to="/" title={t('Back to website')}>
             <ArrowRight size={17} />
-            {!collapsed && <span>Back to website</span>}
+            {!collapsed && <span>{t('Back to website')}</span>}
           </Link>
           {user ? (
-            <button className="side-link side-link-btn" onClick={handleLogout} title="Log out">
+            <button className="side-link side-link-btn" onClick={handleLogout} title={t('Log out')}>
               <LogOut size={17} />
-              {!collapsed && <span>Log out</span>}
+              {!collapsed && <span>{t('Log out')}</span>}
             </button>
           ) : (
-            <Link className="side-link" to="/login" title="Log in">
+            <Link className="side-link" to="/login" title={t('Log in')}>
               <LogOut size={17} />
-              {!collapsed && <span>Log in</span>}
+              {!collapsed && <span>{t('Log in')}</span>}
             </Link>
           )}
         </div>
@@ -239,18 +242,19 @@ export function WorkspaceShell({ type, title, subtitle, eyebrow, actions, childr
       <main className="workspace-main">
         <header className="workspace-header">
           <div className="header-left-group">
-            <button className="mobile-menu workspace-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">
+            <button className="mobile-menu workspace-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label={t('Toggle menu')}>
               <Menu size={20} />
             </button>
             <div className="breadcrumb">
-              <span>ScholarOne</span>
+              <span>{t('ScholarOne')}</span>
               <ChevronRight size={14} />
               <b>{title}</b>
             </div>
           </div>
           <div className="workspace-header-actions">
+            <LanguageSwitcher />
             {type === 'student' && (
-              <Link className="icon-button notif-btn" to="/student/notifications" aria-label="Notifications">
+              <Link className="icon-button notif-btn" to="/student/notifications" aria-label={t('Notifications')}>
                 <Bell size={18} />
                 {unread > 0 && <span className="notif-dot-badge" />}
               </Link>
@@ -258,8 +262,8 @@ export function WorkspaceShell({ type, title, subtitle, eyebrow, actions, childr
             <Link className="profile-pill" to={profileTarget}>
               <span>{initials}</span>
               <div className="pill-text">
-                <b>{user?.full_name || 'Guest'}</b>
-                <small>{user?.role || 'visitor'}</small>
+                <b>{user?.full_name || t('Guest')}</b>
+                <small>{t(user?.role || 'visitor')}</small>
               </div>
               <ChevronDown size={14} />
             </Link>
@@ -276,7 +280,7 @@ export function WorkspaceShell({ type, title, subtitle, eyebrow, actions, childr
             <div className="heading-actions">
               {actions || (type === 'student' && (
                 <Link className="btn btn-primary btn-small" to="/student/discover">
-                  <Search size={15} /> Find scholarships
+                  <Search size={15} />{t(' Find scholarships')}
                 </Link>
               ))}
             </div>

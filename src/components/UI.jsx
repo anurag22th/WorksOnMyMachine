@@ -4,12 +4,13 @@ import {
   ArrowRight, Bookmark, CheckCircle2, CircleAlert, Clock3, GraduationCap,
   Loader2, Search, ShieldCheck, WalletCards, X,
 } from 'lucide-react'
+import { getLocale, t } from '../i18n'
 
 export function LoadingState({ message = 'Loading data...' }) {
   return (
     <div className="state-box" role="status">
       <Loader2 className="spin" size={26} />
-      <p>{message}</p>
+      <p>{t(message)}</p>
     </div>
   )
 }
@@ -18,11 +19,11 @@ export function ErrorState({ message = 'Something went wrong.', onRetry }) {
   return (
     <div className="state-box state-error" role="alert">
       <CircleAlert size={28} />
-      <h3>Unable to load</h3>
-      <p>{message}</p>
+      <h3>{t('Unable to load')}</h3>
+      <p>{t(message)}</p>
       {onRetry && (
         <button className="btn btn-outline btn-small" onClick={onRetry}>
-          Try again
+          {t('Try again')}
         </button>
       )}
     </div>
@@ -76,7 +77,7 @@ export function EligibilityBadge({ status, score }) {
     'badge-neutral'
   return (
     <span className={`badge ${cls}`}>
-      {status}{score !== undefined ? ` · ${score}%` : ''}
+      {t(status)}{score !== undefined ? ` · ${score}%` : ''}
     </span>
   )
 }
@@ -86,10 +87,10 @@ export function VerificationBadge({ status, lastVerified }) {
   return (
     <span
       className={`badge ${isVerified ? 'badge-ok' : 'badge-warn'}`}
-      title={lastVerified ? `Last verified: ${lastVerified}` : 'Verification date pending'}
+      title={lastVerified ? t('Last verified: {date}', { date: lastVerified }) : t('Verification date pending')}
     >
       <ShieldCheck size={12} />
-      {isVerified ? 'Verified source' : 'Needs verification'}
+      {isVerified ? t('Verified source') : t('Needs verification')}
     </span>
   )
 }
@@ -106,8 +107,8 @@ export function ScholarshipCard({ item, index = 0, detailTo, onToggleSave, showE
         <button
           className={`save-button ${item.is_saved ? 'is-saved' : ''}`}
           onClick={() => onToggleSave(item)}
-          aria-label={item.is_saved ? 'Remove bookmark' : 'Save scholarship'}
-          title={item.is_saved ? 'Saved' : 'Save scholarship'}
+          aria-label={item.is_saved ? t('Remove bookmark') : t('Save scholarship')}
+          title={item.is_saved ? t('Saved') : t('Save scholarship')}
         >
           <Bookmark size={16} fill={item.is_saved ? 'currentColor' : 'none'} />
         </button>
@@ -123,10 +124,10 @@ export function ScholarshipCard({ item, index = 0, detailTo, onToggleSave, showE
         <h3>{item.name}</h3>
         <div className="scholarship-meta">
           <span><WalletCards size={15} />{item.award_amount_display}</span>
-          <span><Clock3 size={15} />Deadline: {item.application_end_date || 'Verify on portal'}</span>
+          <span><Clock3 size={15} />{t('Deadline: ')}{item.application_end_date || t('Verify on portal')}</span>
         </div>
         <div className="card-footer-row">
-          <Link to={href} className="text-link">View details <ArrowRight size={15} /></Link>
+          <Link to={href} className="text-link">{t('View details ')}<ArrowRight size={15} /></Link>
           <span className="pill-subtle">{item.state}</span>
         </div>
       </div>
@@ -134,18 +135,18 @@ export function ScholarshipCard({ item, index = 0, detailTo, onToggleSave, showE
   )
 }
 
-export function ConfirmModal({ open, title, message, confirmLabel = 'Delete', danger = true, onConfirm, onCancel }) {
+export function ConfirmModal({ open, title, message, confirmLabel = t('Delete'), danger = true, onConfirm, onCancel }) {
   if (!open) return null
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
       <div className="modal-card">
         <div className="modal-header">
           <h3 id="confirm-title">{title}</h3>
-          <button className="icon-button" onClick={onCancel} aria-label="Close modal"><X size={16} /></button>
+          <button className="icon-button" onClick={onCancel} aria-label={t('Close modal')}><X size={16} /></button>
         </div>
         <p>{message}</p>
         <div className="modal-actions">
-          <button className="btn btn-outline btn-small" onClick={onCancel}>Cancel</button>
+          <button className="btn btn-outline btn-small" onClick={onCancel}>{t('Cancel')}</button>
           <button className={`btn btn-small ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={onConfirm}>
             {confirmLabel}
           </button>
@@ -165,7 +166,7 @@ export function formatBytes(bytes) {
 export function formatDate(iso) {
   if (!iso) return '—'
   try {
-    return new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString('en-IN', {
+    return new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString(getLocale(), {
       day: '2-digit', month: 'short', year: 'numeric',
     })
   } catch {
@@ -183,5 +184,5 @@ export function StatusPill({ status }) {
         : s.includes('preparing') || s.includes('redirected') || s.includes('review') || s.includes('expiring') || s.includes('possibly') || s.includes('sandbox') || s.includes('student reported')
           ? 'badge-warn'
           : 'badge-neutral'
-  return <span className={`badge ${cls}`}>{status}</span>
+  return <span className={`badge ${cls}`}>{t(status)}</span>
 }

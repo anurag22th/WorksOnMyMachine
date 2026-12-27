@@ -26,19 +26,23 @@ import {
   ApiDocsPage, ApiKeysPage, ApiPlaygroundPage, DeveloperOverviewPage,
   IntegrationGuidePage, SandboxPage,
 } from './pages/DeveloperPages'
+import { useLanguage } from './context/LanguageContext'
+import { t } from './i18n'
 
 function NotFound() {
   return (
     <div className="not-found">
       <GraduationCap size={44} />
-      <h1>We couldn&apos;t find that page.</h1>
-      <p>The link may have moved or no longer exists.</p>
-      <Link className="btn btn-primary" to="/">Back to home</Link>
+      <h1>{t('We couldn’t find that page.')}</h1>
+      <p>{t('The link may have moved or no longer exists.')}</p>
+      <Link className="btn btn-primary" to="/">{t('Back to home')}</Link>
     </div>
   )
 }
 
 export default function App() {
+  useLanguage() // re-render every page when the language changes
+
   return (
     <Routes>
       {/* Public Website */}

@@ -215,3 +215,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 @media (min-width: 761px) {
   .workspace.sidebar-collapsed .sidebar-brand-row { flex-direction: column; gap: 14px; }
 }
+
+/* Language switcher */
+.lang-switcher { border: 1px solid var(--line); background: #fff; color: var(--navy); border-radius: 8px; padding: 6px 8px; font-size: 12px; width: auto; }
+.auth-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.auth-top .back-home { margin-left: auto; }
