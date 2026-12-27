@@ -166,7 +166,7 @@ function PathwayArt() {
   )
 }
 
-function Feature({ icon: Icon, number, title, text, arrow = true }) {
+function Feature({ icon: Icon, number, title, text }) {
   return (
     <article className="feature-card">
       <div className="feature-top">
@@ -175,7 +175,6 @@ function Feature({ icon: Icon, number, title, text, arrow = true }) {
       </div>
       <h3>{title}</h3>
       <p>{text}</p>
-      {arrow && <ArrowUpRight className="feature-arrow" size={19} />}
     </article>
   )
 }
@@ -357,9 +356,9 @@ export function AboutPage() {
           {t('Students often miss financial aid not because they are ineligible, but because scheme guidelines are scattered across portals, documents expire silently, and eligibility rules are written in hard-to-read legal PDFs.')}
         </p>
         <div className="public-tiles">
-          <Feature icon={Compass} number="01" arrow={false} title={t('The Problem')} text={t('Fragmented portals, unclear criteria, and repetitive form entry make students abandon valid scholarships.')} />
-          <Feature icon={ShieldCheck} number="02" arrow={false} title={t('How We Help')} text={t('One student profile feeds rule-based eligibility checks, document vaults, readiness checklists, and deadline tracking.')} />
-          <Feature icon={CalendarCheck} number="03" arrow={false} title={t('Built for Trust')} text={t('Clear distinction between verified sources, student-reported updates, and sandbox integration demos.')} />
+          <Feature icon={Compass} number="01" title={t('The Problem')} text={t('Fragmented portals, unclear criteria, and repetitive form entry make students abandon valid scholarships.')} />
+          <Feature icon={ShieldCheck} number="02" title={t('How We Help')} text={t('One student profile feeds rule-based eligibility checks, document vaults, readiness checklists, and deadline tracking.')} />
+          <Feature icon={CalendarCheck} number="03" title={t('Built for Trust')} text={t('Clear distinction between verified sources, student-reported updates, and sandbox integration demos.')} />
         </div>
         <div className="comparison-grid" style={{ marginBottom: 32 }}>
           <div className="panel">
