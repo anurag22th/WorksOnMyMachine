@@ -6,6 +6,7 @@ import { ErrorState, LoadingState, StatusPill, formatDate } from '../components/
 import { apiRequest } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
+import { EMAIL_ERROR, isValidEmail } from '../utils/validation'
 
 const STEPS = [
   'Personal Information',
@@ -76,7 +77,18 @@ export function ProfileSetupPage() {
     ...(isSubmitted !== undefined ? { is_submitted: isSubmitted } : {}),
   })
 
+  const contactError = () => {
+    if (form.contact_email?.trim() && !isValidEmail(form.contact_email)) return EMAIL_ERROR
+    return ''
+  }
+
   const saveDraft = async (nextStep = step, msg = 'Profile draft saved.') => {
+    const invalid = contactError()
+    if (invalid) {
+      setError(invalid)
+      notify(invalid, 'error')
+      return
+    }
     setSaving(true)
     setError('')
     try {
@@ -97,6 +109,12 @@ export function ProfileSetupPage() {
   }
 
   const handleSubmitProfile = async () => {
+    const invalid = contactError()
+    if (invalid) {
+      setError(invalid)
+      notify(invalid, 'error')
+      return
+    }
     setSaving(true)
     setError('')
     try {

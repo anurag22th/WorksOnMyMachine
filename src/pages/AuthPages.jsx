@@ -4,6 +4,7 @@ import { ArrowRight, Eye, EyeOff, GraduationCap, Info } from 'lucide-react'
 import { apiRequest } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
+import { EMAIL_ERROR, isValidEmail } from '../utils/validation'
 
 function AuthShell({ children }) {
   return (
@@ -109,6 +110,10 @@ export function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    if (!isValidEmail(form.email)) {
+      setError(EMAIL_ERROR)
+      return
+    }
     if (form.password.length < 8) {
       setError('Password must be at least 8 characters long.')
       return
