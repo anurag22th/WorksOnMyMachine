@@ -731,5 +731,10 @@
  "Remove file": "फाइल काढा",
  "Attached files are sent to Google Gemini to answer your question. They are not saved.": "जोडलेल्या फाइल उत्तरासाठी Google Gemini कडे पाठवल्या जातात. त्या जतन केल्या जात नाहीत.",
  "Attach files": "फाइल जोडा",
- "Ask a question, or type @ to pick a scholarship...": "प्रश्न विचारा, किंवा शिष्यवृत्ती निवडण्यासाठी @ टाइप करा..."
+ "Ask a question, or type @ to pick a scholarship...": "प्रश्न विचारा, किंवा शिष्यवृत्ती निवडण्यासाठी @ टाइप करा...",
+ "Institute review": "संस्थेचे पुनरावलोकन",
+ "You have changed the application since this review.": "या पुनरावलोकनानंतर तुम्ही अर्ज बदलला आहे.",
+ "Approved by institute": "संस्थेकडून मंजूर",
+ "Institute requested changes": "संस्थेने बदल सुचवले",
+ "Rejected by institute": "संस्थेकडून नामंजूर"
 }

@@ -20,6 +20,7 @@ from backend.routers import (
     documents,
     eligibility,
     notifications,
+    reviews,
     scholarships,
     student,
 )
@@ -110,4 +111,5 @@ app.include_router(notifications.router)
 app.include_router(calendar.router)
 app.include_router(assistant.router)
 app.include_router(admin.router)
+app.include_router(reviews.router)
 app.include_router(developer.router)

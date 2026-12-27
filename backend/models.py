@@ -267,6 +267,37 @@ class Application(Base):
         cascade="all, delete-orphan",
         order_by="ApplicationHistory.created_at.desc()",
     )
+    reviews = relationship(
+        "ApplicationReview",
+        cascade="all, delete-orphan",
+        order_by="ApplicationReview.id.desc()",
+    )
+
+
+class AdminInstitution(Base):
+    """The institute an admin reviews applications for."""
+
+    __tablename__ = "admin_institutions"
+
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    institution = Column(String(255), nullable=False)
+
+
+class ApplicationReview(Base):
+    """An institute's decision on a student's application. Separate from the portal status."""
+
+    __tablename__ = "application_reviews"
+
+    id = Column(Integer, primary_key=True)
+    application_id = Column(Integer, ForeignKey("applications.id", ondelete="CASCADE"), nullable=False, index=True)
+    reviewer_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    institution = Column(String(255), nullable=False)
+    decision = Column(String(32), nullable=False)  # approved | changes_requested | rejected
+    comment = Column(Text, nullable=True)
+    application_version = Column(DateTime(timezone=True), nullable=True)  # application.updated_at when reviewed
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    reviewer = relationship("User")
 
 
 class ApplicationHistory(Base):

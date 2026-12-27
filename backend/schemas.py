@@ -258,6 +258,21 @@ class NotificationCreateIn(BaseModel):
     is_published: bool = True
 
 
+class AdminInstitutionIn(BaseModel):
+    institution: str = Field(..., min_length=2, max_length=255)
+
+
+class ApplicationReviewIn(BaseModel):
+    decision: str = Field(..., pattern="^(approved|changes_requested|rejected)$")
+    comment: Optional[str] = Field(default=None, max_length=2000)
+
+    @model_validator(mode="after")
+    def require_reason(self):
+        if self.decision != "approved" and not (self.comment or "").strip():
+            raise ValueError("Please add a comment explaining your decision.")
+        return self
+
+
 ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024
 ATTACHMENT_SIGNATURES = {
     "application/pdf": b"%PDF",

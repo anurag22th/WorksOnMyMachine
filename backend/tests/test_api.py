@@ -355,3 +355,33 @@ def test_assistant_model_fallback_and_follow_up(client: TestClient, monkeypatch)
     fake_pdf = {**note, "mime_type": "application/pdf"}
     r = client.post("/api/assistant/ask", headers=headers, json={"question": "Read this", "attachments": [fake_pdf]})
     assert r.status_code == 422
+
+
+def test_institute_review(client: TestClient):
+    student = _login(client, "student@scholarone.demo", "Student@123")
+    admin = _login(client, "admin@scholarone.demo", "Admin@1234")
+    client.put("/api/students/me/profile", headers=student, json={"institution": "Sample College, Pune", "bank_name": "Secret Bank"})
+    app_id = client.post("/api/applications", headers=student, json={"scholarship_id": 2}).json()["id"]
+
+    client.put("/api/admin/institution", headers=admin, json={"institution": "Another College"})
+    assert client.get("/api/admin/reviews", headers=admin).json()["items"] == []
+    assert client.get(f"/api/admin/reviews/{app_id}", headers=admin).status_code == 404
+
+    client.put("/api/admin/institution", headers=admin, json={"institution": "  sample college pune "})
+    assert app_id in [a["id"] for a in client.get("/api/admin/reviews", headers=admin).json()["items"]]
+    form = client.get(f"/api/admin/reviews/{app_id}", headers=admin).json()
+    assert "bank_name" not in form["profile"]
+    assert client.get("/api/admin/reviews", headers=student).status_code == 403
+
+    url = f"/api/admin/reviews/{app_id}"
+    assert client.post(url, headers=admin, json={"decision": "rejected"}).status_code == 422
+    assert client.post(url, headers=admin, json={"decision": "approved", "comment": "Verified"}).status_code == 201
+
+    mine = client.get(f"/api/applications/{app_id}", headers=student).json()
+    review = mine["institute_reviews"][0]
+    assert (review["decision"], review["comment"], review["changed_since_review"]) == ("approved", "Verified", False)
+    assert mine["status"] == "Preparing"  # the portal status is untouched
+
+    client.put(f"/api/applications/{app_id}", headers=student, json={"student_notes": "Edited"})
+    mine = client.get(f"/api/applications/{app_id}", headers=student).json()
+    assert mine["institute_reviews"][0]["changed_since_review"] is True
