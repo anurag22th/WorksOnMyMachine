@@ -358,17 +358,29 @@ def test_assistant_model_fallback_and_follow_up(client: TestClient, monkeypatch)
 
 
 def test_institute_review(client: TestClient):
+    from backend.assign_institute import main as assign
+
     student = _login(client, "student@scholarone.demo", "Student@123")
     admin = _login(client, "admin@scholarone.demo", "Admin@1234")
     client.put("/api/students/me/profile", headers=student, json={"institution": "Sample College, Pune", "bank_name": "Secret Bank"})
     app_id = client.post("/api/applications", headers=student, json={"scholarship_id": 2}).json()["id"]
+    student_id = client.get(f"/api/applications/{app_id}", headers=student).json()["user_id"]
 
-    client.put("/api/admin/institution", headers=admin, json={"institution": "Another College"})
+    # The admin cannot pick an institute
+    assert client.put("/api/admin/institution", headers=admin, json={"institution": "Sample College Pune"}).status_code == 405
+
+    # Another institute: nothing about this student is visible anywhere
+    assert assign(["admin@scholarone.demo", "Another College"]) == 0
     assert client.get("/api/admin/reviews", headers=admin).json()["items"] == []
-    assert client.get(f"/api/admin/reviews/{app_id}", headers=admin).status_code == 404
+    assert client.get("/api/admin/students", headers=admin).json()["items"] == []
+    assert client.get("/api/admin/dashboard", headers=admin).json()["stats"]["total_applications"] == 0
+    for url in (f"/api/admin/reviews/{app_id}", f"/api/applications/{app_id}", f"/api/students/{student_id}/profile"):
+        assert client.get(url, headers=admin).status_code in (403, 404), url
+    assert client.patch(f"/api/admin/users/{student_id}", headers=admin, json={"is_active": False}).status_code == 404
 
-    client.put("/api/admin/institution", headers=admin, json={"institution": "  sample college pune "})
+    assert assign(["admin@scholarone.demo", "  sample college pune "]) == 0
     assert app_id in [a["id"] for a in client.get("/api/admin/reviews", headers=admin).json()["items"]]
+    assert [s["id"] for s in client.get("/api/admin/students", headers=admin).json()["items"]] == [student_id]
     form = client.get(f"/api/admin/reviews/{app_id}", headers=admin).json()
     assert "bank_name" not in form["profile"]
     assert client.get("/api/admin/reviews", headers=student).status_code == 403

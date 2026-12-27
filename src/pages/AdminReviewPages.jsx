@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Check, FileCheck2 } from 'lucide-react'
+import { FileCheck2 } from 'lucide-react'
 import { WorkspaceShell } from '../components/Layout'
 import { EmptyState, ErrorState, LoadingState, StatusPill, formatDate } from '../components/UI'
 import { EducationList } from '../components/Education'
@@ -20,39 +20,19 @@ function DecisionPill({ review }) {
 }
 
 export function AdminReviewsPage() {
-  const { notify } = useToast()
-  const [institution, setInstitution] = useState('')
-  const [known, setKnown] = useState([])
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
 
   const load = async () => {
     setError('')
     try {
-      const [mine, list] = await Promise.all([
-        apiRequest('/api/admin/institution'),
-        apiRequest('/api/admin/reviews'),
-      ])
-      setInstitution(mine.institution || '')
-      setKnown(mine.known_institutions)
-      setData(list)
+      setData(await apiRequest('/api/admin/reviews'))
     } catch (e) {
       setError(e.message)
     }
   }
 
   useEffect(() => { load() }, [])
-
-  const save = async (e) => {
-    e.preventDefault()
-    try {
-      await apiRequest('/api/admin/institution', { method: 'PUT', body: { institution } })
-      notify('Institute saved.')
-      await load()
-    } catch (err) {
-      notify(err.message, 'error')
-    }
-  }
 
   return (
     <WorkspaceShell
@@ -63,17 +43,12 @@ export function AdminReviewsPage() {
     >
       {error ? <ErrorState message={error} onRetry={load} /> : !data ? <LoadingState /> : (
         <>
-          <form className="panel form-panel" onSubmit={save} style={{ marginBottom: 18 }}>
-            <label>
-              Institute you work for
-              <input required minLength={2} list="institutes" value={institution} onChange={(e) => setInstitution(e.target.value)} placeholder="Exactly as students enter it" />
-              <datalist id="institutes">{known.map((name) => <option key={name} value={name} />)}</datalist>
-            </label>
-            <button className="btn btn-primary btn-small"><Check size={15} /> Save institute</button>
-          </form>
+          {data.institution && (
+            <div className="inline-alert alert-info" style={{ marginBottom: 14 }}>Your institute: <b>{data.institution}</b></div>
+          )}
 
           {!data.institution ? (
-            <div className="panel"><EmptyState icon={FileCheck2} title="Choose your institute" text="Save your institute above to see its students' applications." /></div>
+            <div className="panel"><EmptyState icon={FileCheck2} title="No institute assigned" text="Ask the platform operator to assign your institute before you can review applications." /></div>
           ) : data.items.length === 0 ? (
             <div className="panel"><EmptyState icon={FileCheck2} title="No applications yet" text={`No applications from students of ${data.institution}.`} /></div>
           ) : (

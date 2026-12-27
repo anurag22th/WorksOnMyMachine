@@ -23,6 +23,7 @@ from backend.schemas import (
 )
 from backend.security import get_current_user, log_audit
 from backend.services.eligibility import evaluate_eligibility
+from backend.services.institute import institute_student_ids
 from backend.services.profile import serialize_profile
 
 router = APIRouter(prefix="/api/applications", tags=["Applications & Readiness"])
@@ -292,7 +293,7 @@ def get_application(
     app = db.query(Application).filter(Application.id == application_id).first()
     if not app:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Application not found.")
-    if app.user_id != user.id and user.role != "admin":
+    if app.user_id != user.id and not (user.role == "admin" and app.user_id in institute_student_ids(db, user)):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this application.")
     data = _serialize_app(app, include_history=True)
     if app.scholarship and app.user_id == user.id:

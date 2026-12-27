@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 from backend.models import (
+    AdminInstitution,
     CalendarReminder,
     EligibilityRule,
     IntegrationConfig,
@@ -15,6 +16,7 @@ from backend.models import (
     User,
 )
 from backend.security import hash_password
+from backend.services.institute import assign_institution
 from backend.services.profile import calculate_profile_completion
 
 
@@ -313,6 +315,10 @@ def seed_database(db: Session) -> None:
         pct, _ = calculate_profile_completion(profile)
         profile.completion_percent = pct
         db.add(profile)
+
+    # The demo admin needs an institute to see any students; never overwrite an existing assignment
+    if not db.get(AdminInstitution, created_users["admin"].id):
+        assign_institution(db, created_users["admin"], "Savitribai Phule Pune University (Sample)")
 
     # 2. Seed Scholarships + Rules + Required Documents
     admin_user = created_users["admin"]

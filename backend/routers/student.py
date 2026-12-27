@@ -23,6 +23,7 @@ from backend.models import (
 from backend.schemas import StudentProfileUpdate, UserSettingsUpdate
 from backend.security import get_current_user, log_audit
 from backend.services.eligibility import evaluate_eligibility
+from backend.services.institute import institute_student_ids
 from backend.services.profile import calculate_profile_completion, serialize_profile
 
 router = APIRouter(prefix="/api/students", tags=["Student Profile & Dashboard"])
@@ -57,7 +58,7 @@ def get_student_profile_by_id(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    if user.id != student_id and user.role != "admin":
+    if user.id != student_id and not (user.role == "admin" and student_id in institute_student_ids(db, user)):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only access your own student profile.")
     target = db.query(User).filter(User.id == student_id).first()
     if not target:
