@@ -275,8 +275,10 @@ def seed_database(db: Session) -> None:
     demo_users = [
         ("student@scholarone.demo", "Student@123", "Aarav Sharma", "+91-9800000001", "student"),
         ("admin@scholarone.demo", "Admin@1234", "Priya Nair (Admin)", "+91-9800000002", "admin"),
-        ("developer@scholarone.demo", "Dev@12345", "Rohan Kulkarni (Dev)", "+91-9800000003", "developer"),
     ]
+    # The developer role was removed: close any account that still has it
+    db.query(User).filter(User.role == "developer").update({User.is_active: False})
+
     created_users: dict[str, User] = {}
     for email, pw, name, phone, role in demo_users:
         existing = db.query(User).filter(User.email == email).first()

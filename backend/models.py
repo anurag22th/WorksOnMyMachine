@@ -38,7 +38,7 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)
     full_name = Column(String(200), nullable=False)
     phone = Column(String(30), nullable=True)
-    role = Column(String(32), nullable=False, default="student", index=True)  # student | admin | developer
+    role = Column(String(32), nullable=False, default="student", index=True)  # student | admin
     is_active = Column(Boolean, nullable=False, default=True)
     email_notifications_enabled = Column(Boolean, nullable=False, default=True)
     deadline_reminders_enabled = Column(Boolean, nullable=False, default=True)
@@ -51,7 +51,6 @@ class User(Base):
     saved_scholarships = relationship("SavedScholarship", back_populates="user", cascade="all, delete-orphan")
     applications = relationship("Application", back_populates="user", cascade="all, delete-orphan")
     reminders = relationship("CalendarReminder", back_populates="user", cascade="all, delete-orphan")
-    api_keys = relationship("ApiKey", back_populates="user", cascade="all, delete-orphan")
 
 
 class UserSession(Base):
@@ -408,23 +407,6 @@ class AssistantMessage(Base):
     sources_json = Column(Text, nullable=False, default="[]")
     mode = Column(String(40), nullable=False, default="local_grounded")
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
-
-
-class ApiKey(Base):
-    __tablename__ = "api_keys"
-
-    id = Column(Integer, primary_key=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    name = Column(String(140), nullable=False)
-    key_prefix = Column(String(24), nullable=False)
-    key_hash = Column(String(128), unique=True, nullable=False, index=True)
-    scopes_json = Column(Text, nullable=False, default='["scholarships:read","eligibility:check"]')
-    is_active = Column(Boolean, nullable=False, default=True)
-    last_used_at = Column(DateTime(timezone=True), nullable=True)
-    revoked_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
-
-    user = relationship("User", back_populates="api_keys")
 
 
 class IntegrationConfig(Base):

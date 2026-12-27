@@ -208,14 +208,12 @@ def test_scholarships_profile_eligibility_vault_application(client: TestClient):
     assert client.delete(f"/api/documents/{doc_id}", headers=headers).status_code == 200
 
 
-def test_rbac_admin_and_developer(client: TestClient):
+def test_rbac_admin_and_scholarship_crud(client: TestClient):
     student_headers = _login(client, "student@scholarone.demo", "Student@123")
     admin_headers = _login(client, "admin@scholarone.demo", "Admin@1234")
-    dev_headers = _login(client, "developer@scholarone.demo", "Dev@12345")
 
     # Student blocked from admin endpoints
     assert client.get("/api/admin/dashboard", headers=student_headers).status_code == 403
-    assert client.get("/api/developer/keys", headers=student_headers).status_code == 403
 
     # Admin dashboard works
     ad = client.get("/api/admin/dashboard", headers=admin_headers)
@@ -247,25 +245,25 @@ def test_rbac_admin_and_developer(client: TestClient):
     assert client.patch(f"/api/admin/scholarships/{sid}/status", params={"new_status": "published"}, headers=admin_headers).status_code == 200
     assert client.patch(f"/api/admin/scholarships/{sid}/status", params={"new_status": "archived"}, headers=admin_headers).status_code == 200
 
-    # Developer API key lifecycle + sandbox adapters
-    dev_ov = client.get("/api/developer/overview")
-    assert dev_ov.status_code == 200
-    sb = client.get("/api/developer/sandbox/nsp")
-    assert sb.status_code == 200
-    assert sb.json()["is_sandbox"] is True
+def test_developer_role_removed(client: TestClient):
+    from backend.database import SessionLocal
+    from backend.models import User
+    from backend.security import hash_password
+    from backend.seed import seed_database
 
-    k = client.post("/api/developer/keys", headers=dev_headers, json={"name": "Integration Test Key"})
-    assert k.status_code == 201
-    raw_key = k.json()["api_key"]
-    key_id = k.json()["id"]
+    admin = _login(client, "admin@scholarone.demo", "Admin@1234")
+    assert client.get("/api/developer/overview").status_code == 404
+    client.cookies.clear()  # otherwise the admin session cookie would authenticate the request
+    assert client.post("/api/eligibility/check", json={"scholarship_id": 1}, headers={"X-API-Key": "x"}).status_code == 401
+    assert client.patch("/api/admin/users/1", headers=admin, json={"role": "developer"}).status_code == 422
 
-    # X-API-Key authentication works on eligibility endpoint
-    ek = client.post("/api/eligibility/check", json={"scholarship_id": 1}, headers={"X-API-Key": raw_key})
-    assert ek.status_code == 200
-
-    # Revoke key
-    assert client.delete(f"/api/developer/keys/{key_id}", headers=dev_headers).status_code == 200
-    assert client.post("/api/eligibility/check", json={"scholarship_id": 1}, headers={"X-API-Key": raw_key}).status_code == 401
+    # A leftover developer account from an older database can no longer sign in
+    with SessionLocal() as db:
+        db.add(User(email="old.dev@example.com", password_hash=hash_password("Dev@12345"), full_name="Old Dev", role="developer"))
+        db.commit()
+        seed_database(db)
+    old = client.post("/api/auth/login", json={"email": "old.dev@example.com", "password": "Dev@12345"})
+    assert old.status_code == 403, old.text
 
 
 def test_google_calendar_sync(client: TestClient, monkeypatch, tmp_path):

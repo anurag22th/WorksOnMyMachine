@@ -24,10 +24,6 @@ import {
 } from './pages/AdminPages'
 import { AdminDeadlinesPage } from './pages/AdminDeadlinePages'
 import { AdminReviewDetailPage, AdminReviewsPage } from './pages/AdminReviewPages'
-import {
-  ApiDocsPage, ApiKeysPage, ApiPlaygroundPage, DeveloperOverviewPage,
-  IntegrationGuidePage, SandboxPage,
-} from './pages/DeveloperPages'
 import { useLanguage } from './context/LanguageContext'
 import { t } from './i18n'
 
@@ -96,14 +92,6 @@ export default function App() {
       <Route path="/admin/notifications" element={<ProtectedRoute allowedRoles={['admin']}><AdminNotificationsPage /></ProtectedRoute>} />
       <Route path="/admin/integrations" element={<ProtectedRoute allowedRoles={['admin']}><AdminIntegrationsPage /></ProtectedRoute>} />
       <Route path="/admin/reports" element={<ProtectedRoute allowedRoles={['admin']}><AdminReportsPage /></ProtectedRoute>} />
-
-      {/* Developer Portal */}
-      <Route path="/developer" element={<DeveloperOverviewPage />} />
-      <Route path="/developer/docs" element={<ApiDocsPage />} />
-      <Route path="/developer/keys" element={<ApiKeysPage />} />
-      <Route path="/developer/playground" element={<ApiPlaygroundPage />} />
-      <Route path="/developer/sandbox" element={<SandboxPage />} />
-      <Route path="/developer/guide" element={<IntegrationGuidePage />} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>

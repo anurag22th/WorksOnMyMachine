@@ -45,7 +45,7 @@ class NSPSandboxAdapter(BasePortalAdapter):
         return {
             "adapter": self.key,
             "is_sandbox": True,
-            "warning": "SANDBOX RESPONSE — Simulated payload for developer testing. Not fetched from live NSP servers.",
+            "warning": "SANDBOX RESPONSE — Simulated payload for testing. Not fetched from live NSP servers.",
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "schemes": [
                 {
@@ -89,7 +89,7 @@ class MahaDBTSandboxAdapter(BasePortalAdapter):
         return {
             "adapter": self.key,
             "is_sandbox": True,
-            "warning": "SANDBOX RESPONSE — Simulated payload for developer testing. Not fetched from live MahaDBT servers.",
+            "warning": "SANDBOX RESPONSE — Simulated payload for testing. Not fetched from live MahaDBT servers.",
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "schemes": [
                 {

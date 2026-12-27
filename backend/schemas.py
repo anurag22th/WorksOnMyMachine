@@ -326,11 +326,6 @@ class AssistantQueryIn(BaseModel):
     attachments: list[AssistantAttachmentIn] = Field(default_factory=list, max_length=3)
 
 
-class ApiKeyCreateIn(BaseModel):
-    name: str = Field(..., min_length=2, max_length=140)
-    scopes: list[str] = ["scholarships:read", "eligibility:check"]
-
-
 class AdminUserUpdateIn(BaseModel):
     is_active: Optional[bool] = None
-    role: Optional[str] = Field(default=None, pattern="^(student|admin|developer)$")
+    role: Optional[str] = Field(default=None, pattern="^(student|admin)$")
