@@ -21,7 +21,7 @@ export default function ProtectedRoute({ children, allowedRoles }) {
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    const home = user.role === 'admin' ? '/admin/dashboard' : user.role === 'developer' ? '/developer' : '/student/dashboard'
+    const home = user.role === 'admin' ? '/admin/dashboard' : '/student/dashboard'
     return (
       <div className="not-found">
         <ShieldAlert size={44} />

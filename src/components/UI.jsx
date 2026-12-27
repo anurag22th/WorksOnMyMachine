@@ -95,6 +95,19 @@ export function VerificationBadge({ status, lastVerified }) {
   )
 }
 
+export function InstituteDeadlineNotice({ deadline }) {
+  if (!deadline) return null
+  return (
+    <div className="inline-alert alert-info institute-deadline">
+      <Clock3 size={16} />
+      <span>
+        <b>{t('Institute deadline: ')}{formatDate(deadline.date)}</b> · {deadline.institution}
+        {deadline.note && <><br />{deadline.note}</>}
+      </span>
+    </div>
+  )
+}
+
 export function ScholarshipCard({ item, index = 0, detailTo, onToggleSave, showEligibility = false }) {
   const href = detailTo || `/scholarships/${item.id}`
   return (
@@ -125,6 +138,7 @@ export function ScholarshipCard({ item, index = 0, detailTo, onToggleSave, showE
         <div className="scholarship-meta">
           <span><WalletCards size={15} />{item.award_amount_display}</span>
           <span><Clock3 size={15} />{t('Deadline: ')}{item.application_end_date || t('Verify on portal')}</span>
+          {item.institute_deadline && <span className="institute-deadline"><Clock3 size={15} />{t('Institute deadline: ')}{item.institute_deadline.date}</span>}
         </div>
         <div className="card-footer-row">
           <Link to={href} className="text-link">{t('View details ')}<ArrowRight size={15} /></Link>

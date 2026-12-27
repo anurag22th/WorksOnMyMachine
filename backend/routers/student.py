@@ -23,7 +23,7 @@ from backend.models import (
 from backend.schemas import StudentProfileUpdate, UserSettingsUpdate
 from backend.security import get_current_user, log_audit
 from backend.services.eligibility import evaluate_eligibility
-from backend.services.institute import institute_student_ids
+from backend.services.institute import deadlines_for_student, institute_student_ids
 from backend.services.profile import calculate_profile_completion, serialize_profile
 
 router = APIRouter(prefix="/api/students", tags=["Student Profile & Dashboard"])
@@ -149,7 +149,17 @@ def get_dashboard(user: User = Depends(get_current_user), db: Session = Depends(
     # Upcoming deadlines (real database dates >= today or all future)
     today_iso = date.today().isoformat()
     upcoming = []
+    mine = deadlines_for_student(db, user)
     for s in published:
+        if s.id in mine and mine[s.id]["date"] >= today_iso:
+            upcoming.append({
+                "scholarship_id": s.id,
+                "name": s.name,
+                "date": mine[s.id]["date"],
+                "days_left": (date.fromisoformat(mine[s.id]["date"]) - date.today()).days,
+                "is_saved": s.id in saved_ids,
+                "is_institute": True,
+            })
         if s.application_end_date and s.application_end_date >= today_iso:
             d_obj = date.fromisoformat(s.application_end_date)
             upcoming.append({

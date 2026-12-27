@@ -195,6 +195,7 @@ async def answer_scholarship_question(
     scholarship_id: Optional[int] = None,
     history: Optional[list[tuple[str, str]]] = None,
     attachments: Optional[list] = None,
+    institute_deadlines: Optional[dict] = None,
 ) -> dict[str, Any]:
     history = history or []
     attachments = attachments or []
@@ -239,6 +240,7 @@ async def answer_scholarship_question(
             "education_level": s.education_level,
             "award": s.award_amount_display,
             "deadline": s.application_end_date,
+            "institute_deadline": (institute_deadlines or {}).get(s.id),
             "official_url": s.official_url,
             "description": s.description,
             "benefits": s.benefits,

@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import {
   ArrowRight, Award, Bell, BookOpen, CalendarDays, ChartNoAxesCombined,
-  ChevronDown, ChevronRight, CircleHelp, Code2, Compass, FileCheck2,
-  FileText, GraduationCap, KeyRound, LayoutDashboard, LogOut, Menu,
+  ChevronDown, ChevronRight, Compass, FileCheck2,
+  FileText, GraduationCap, LayoutDashboard, LogOut, Menu,
   PanelLeftClose, PanelLeftOpen, PlugZap, Search, Settings, ShieldCheck,
   Sparkles, UserRound, Users, X,
 } from 'lucide-react'
@@ -17,7 +17,6 @@ const publicLinks = [
   ['About', '/about'],
   ['How It Works', '/how-it-works'],
   ['Explore Scholarships', '/scholarships'],
-  ['Developers', '/developer'],
 ]
 
 const sidebarGroups = {
@@ -39,24 +38,17 @@ const sidebarGroups = {
     ['Scholarships', '/admin/scholarships', BookOpen],
     ['Students', '/admin/students', Users],
     ['Application Reviews', '/admin/reviews', FileCheck2],
+    ['Institute Deadlines', '/admin/deadlines', CalendarDays],
     ['Notifications', '/admin/notifications', Bell],
     ['Portal Integrations', '/admin/integrations', PlugZap],
     ['Reports & Analytics', '/admin/reports', ChartNoAxesCombined],
-  ],
-  developer: [
-    ['Overview', '/developer', Code2],
-    ['API Documentation', '/developer/docs', BookOpen],
-    ['API Keys', '/developer/keys', KeyRound],
-    ['API Playground', '/developer/playground', Code2],
-    ['Sandbox Adapters', '/developer/sandbox', ShieldCheck],
-    ['Integration Guide', '/developer/guide', CircleHelp],
   ],
 }
 
 export function Header() {
   const [open, setOpen] = useState(false)
   const { user } = useAuth()
-  const homeUrl = user?.role === 'admin' ? '/admin/dashboard' : user?.role === 'developer' ? '/developer' : '/student/dashboard'
+  const homeUrl = user?.role === 'admin' ? '/admin/dashboard' : '/student/dashboard'
 
   return (
     <header className="site-header">
@@ -130,7 +122,6 @@ export function Footer() {
           <h4>{t('Access')}</h4>
           <Link to="/register">{t('Student Registration')}</Link>
           <Link to="/login">{t('Log In')}</Link>
-          <Link to="/developer">{t('Developer Portal')}</Link>
         </div>
         <div>
           <h4>{t('Contact & Notice')}</h4>
@@ -174,7 +165,7 @@ export function WorkspaceShell({ type, title, subtitle, eyebrow, actions, childr
     nav('/login')
   }
 
-  const profileTarget = type === 'student' ? '/student/profile' : type === 'admin' ? '/admin/dashboard' : '/developer'
+  const profileTarget = type === 'student' ? '/student/profile' : '/admin/dashboard'
 
   return (
     <div className={`workspace ${collapsed ? 'sidebar-collapsed' : ''}`}>
@@ -185,7 +176,7 @@ export function WorkspaceShell({ type, title, subtitle, eyebrow, actions, childr
             {!collapsed && (
               <span>
                 <b>{t('ScholarOne')}</b>
-                <small>{type === 'student' ? t('Student space') : type === 'admin' ? t('Admin console') : t('Developer portal')}</small>
+                <small>{type === 'student' ? t('Student space') : t('Admin console')}</small>
               </span>
             )}
           </Link>
@@ -205,7 +196,6 @@ export function WorkspaceShell({ type, title, subtitle, eyebrow, actions, childr
             <NavLink
               key={path}
               to={path}
-              end={path === '/developer'}
               className={({ isActive }) => `side-link ${isActive ? 'active' : ''}`}
               onClick={() => setMenuOpen(false)}
               title={collapsed ? t(label) : undefined}

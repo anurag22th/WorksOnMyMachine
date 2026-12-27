@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from backend.config import settings
 from backend.database import get_db
-from backend.models import ApiKey, AuditLog, User, UserSession
+from backend.models import AuditLog, User, UserSession
 
 
 def hash_password(password: str) -> str:
@@ -32,10 +32,6 @@ def verify_password(plain_password: str, password_hash: str) -> bool:
 
 def hash_token(raw: str) -> str:
     return hashlib.sha256(f"{settings.SECRET_KEY}:{raw}".encode("utf-8")).hexdigest()
-
-
-def hash_api_key(raw: str) -> str:
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
 def create_session_token(db: Session, user: User, user_agent: Optional[str] = None) -> tuple[str, datetime]:
@@ -68,24 +64,7 @@ def _ensure_utc(dt: datetime) -> datetime:
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     bearer = _extract_bearer(request)
-    api_key = request.headers.get("X-API-Key", "").strip()
     cookie_token = request.cookies.get("scholarone_session")
-
-    # Explicit API key header takes precedence over ambient session cookie
-    if api_key and not bearer:
-        key_row = (
-            db.query(ApiKey)
-            .filter(ApiKey.key_hash == hash_api_key(api_key), ApiKey.is_active == True)  # noqa: E712
-            .first()
-        )
-        if not key_row:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or revoked API key.")
-        key_row.last_used_at = datetime.now(timezone.utc)
-        user = db.query(User).filter(User.id == key_row.user_id, User.is_active == True).first()  # noqa: E712
-        db.commit()
-        if not user:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="API key owner account is inactive.")
-        return user
 
     token = bearer or cookie_token
     if token:

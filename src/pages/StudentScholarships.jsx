@@ -5,7 +5,7 @@ import {
   Search, ShieldCheck, X,
 } from 'lucide-react'
 import { WorkspaceShell } from '../components/Layout'
-import {
+import { InstituteDeadlineNotice,
   EligibilityBadge, EmptyState, ErrorState, LoadingState, ScholarshipCard,
   VerificationBadge, formatDate,
 } from '../components/UI'
@@ -192,6 +192,7 @@ export function StudentScholarshipDetailPage() {
               <VerificationBadge status={item.verification_status} lastVerified={item.last_verified_at} />
               {elig && <EligibilityBadge status={elig.status} score={elig.match_score} />}
             </div>
+            <InstituteDeadlineNotice deadline={item.institute_deadline} />
             <div className="detail-stats">
               <div><small>{t('Award amount')}</small><b>{item.award_amount_display}</b></div>
               <div><small>{t('Deadline')}</small><b>{formatDate(item.application_end_date)}</b></div>

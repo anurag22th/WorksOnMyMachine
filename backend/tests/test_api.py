@@ -208,14 +208,12 @@ def test_scholarships_profile_eligibility_vault_application(client: TestClient):
     assert client.delete(f"/api/documents/{doc_id}", headers=headers).status_code == 200
 
 
-def test_rbac_admin_and_developer(client: TestClient):
+def test_rbac_admin_and_scholarship_crud(client: TestClient):
     student_headers = _login(client, "student@scholarone.demo", "Student@123")
     admin_headers = _login(client, "admin@scholarone.demo", "Admin@1234")
-    dev_headers = _login(client, "developer@scholarone.demo", "Dev@12345")
 
     # Student blocked from admin endpoints
     assert client.get("/api/admin/dashboard", headers=student_headers).status_code == 403
-    assert client.get("/api/developer/keys", headers=student_headers).status_code == 403
 
     # Admin dashboard works
     ad = client.get("/api/admin/dashboard", headers=admin_headers)
@@ -247,25 +245,25 @@ def test_rbac_admin_and_developer(client: TestClient):
     assert client.patch(f"/api/admin/scholarships/{sid}/status", params={"new_status": "published"}, headers=admin_headers).status_code == 200
     assert client.patch(f"/api/admin/scholarships/{sid}/status", params={"new_status": "archived"}, headers=admin_headers).status_code == 200
 
-    # Developer API key lifecycle + sandbox adapters
-    dev_ov = client.get("/api/developer/overview")
-    assert dev_ov.status_code == 200
-    sb = client.get("/api/developer/sandbox/nsp")
-    assert sb.status_code == 200
-    assert sb.json()["is_sandbox"] is True
+def test_developer_role_removed(client: TestClient):
+    from backend.database import SessionLocal
+    from backend.models import User
+    from backend.security import hash_password
+    from backend.seed import seed_database
 
-    k = client.post("/api/developer/keys", headers=dev_headers, json={"name": "Integration Test Key"})
-    assert k.status_code == 201
-    raw_key = k.json()["api_key"]
-    key_id = k.json()["id"]
+    admin = _login(client, "admin@scholarone.demo", "Admin@1234")
+    assert client.get("/api/developer/overview").status_code == 404
+    client.cookies.clear()  # otherwise the admin session cookie would authenticate the request
+    assert client.post("/api/eligibility/check", json={"scholarship_id": 1}, headers={"X-API-Key": "x"}).status_code == 401
+    assert client.patch("/api/admin/users/1", headers=admin, json={"role": "developer"}).status_code == 422
 
-    # X-API-Key authentication works on eligibility endpoint
-    ek = client.post("/api/eligibility/check", json={"scholarship_id": 1}, headers={"X-API-Key": raw_key})
-    assert ek.status_code == 200
-
-    # Revoke key
-    assert client.delete(f"/api/developer/keys/{key_id}", headers=dev_headers).status_code == 200
-    assert client.post("/api/eligibility/check", json={"scholarship_id": 1}, headers={"X-API-Key": raw_key}).status_code == 401
+    # A leftover developer account from an older database can no longer sign in
+    with SessionLocal() as db:
+        db.add(User(email="old.dev@example.com", password_hash=hash_password("Dev@12345"), full_name="Old Dev", role="developer"))
+        db.commit()
+        seed_database(db)
+    old = client.post("/api/auth/login", json={"email": "old.dev@example.com", "password": "Dev@12345"})
+    assert old.status_code == 403, old.text
 
 
 def test_google_calendar_sync(client: TestClient, monkeypatch, tmp_path):
@@ -424,3 +422,45 @@ def test_education_history(client: TestClient):
     assert len(client.put(url, headers=student, json={"course": "B.Sc"}).json()["education_history"]) == 2
     assert client.put(url, headers=student, json={"education_history": entries[:1]}).json()["education_history"][0]["passing_year"] == 2023
     assert client.put(url, headers=student, json={"education_history": [{"level": "Nursery"}]}).status_code == 422
+
+
+def test_institute_deadline(client: TestClient):
+    from datetime import date, timedelta
+
+    from backend.assign_institute import main as assign
+
+    student = _login(client, "student@scholarone.demo", "Student@123")
+    admin = _login(client, "admin@scholarone.demo", "Admin@1234")
+    client.put("/api/students/me/profile", headers=student, json={"institution": "Deadline College"})
+    assert assign(["admin@scholarone.demo", "Deadline College"]) == 0
+    official = client.get("/api/scholarships/1", headers=student).json()["application_end_date"]
+    soon = (date.today() + timedelta(days=1)).isoformat()
+    late = (date.fromisoformat(official) + timedelta(days=1)).isoformat()
+
+    assert client.put("/api/admin/deadlines/1", headers=student, json={"deadline": soon}).status_code == 403
+    assert client.put("/api/admin/deadlines/1", headers=admin, json={"deadline": late}).status_code == 400
+    assert client.put("/api/admin/deadlines/1", headers=admin, json={"deadline": "2000-01-01"}).status_code == 400
+    assert client.put("/api/admin/deadlines/1", headers=admin, json={"deadline": soon, "note": "Office"}).status_code == 200
+
+    detail = client.get("/api/scholarships/1", headers=student).json()
+    assert detail["institute_deadline"]["date"] == soon
+    assert detail["application_end_date"] == official
+    assert client.get("/api/scholarships/1").json()["institute_deadline"] is None
+    events = client.get("/api/calendar/events", headers=student).json()["items"]
+    assert any(e["event_type"] == "institute_deadline" and e["event_date"] == soon for e in events)
+    assert "Institute deadline" in client.get("/api/calendar/export.ics", headers=student).text
+    assert any(d.get("is_institute") for d in client.get("/api/students/me/dashboard", headers=student).json()["upcoming_deadlines"])
+
+    listed = client.get("/api/scholarships?page_size=50", headers=student).json()["items"]
+    assert any(i["institute_deadline"] for i in listed)
+    client.post("/api/scholarships/1/save", headers=student)
+    assert client.get("/api/scholarships/saved/list", headers=student).status_code == 200
+    started = client.post("/api/applications", headers=student, json={"scholarship_id": 1})
+    assert started.status_code in (200, 201, 409), started.text
+    apps = client.get("/api/applications", headers=student).json()["items"]
+    assert any(a["institute_deadline"] for a in apps if a["scholarship_id"] == 1)
+
+    # Students of another institute do not see it
+    client.put("/api/students/me/profile", headers=student, json={"institution": "Elsewhere"})
+    assert client.get("/api/scholarships/1", headers=student).json()["institute_deadline"] is None
+    assert client.delete("/api/admin/deadlines/1", headers=admin).status_code == 200

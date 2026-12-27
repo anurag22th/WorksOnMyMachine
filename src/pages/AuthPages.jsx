@@ -52,7 +52,7 @@ export function LoginPage() {
     try {
       const user = await login(email, password)
       notify(t('Welcome back, {name}!', { name: user.full_name }))
-      const target = location.state?.from || (user.role === 'admin' ? '/admin/dashboard' : user.role === 'developer' ? '/developer' : '/student/dashboard')
+      const target = location.state?.from || (user.role === 'admin' ? '/admin/dashboard' : '/student/dashboard')
       nav(target, { replace: true })
     } catch (err) {
       setError(err.message)
@@ -95,7 +95,6 @@ export function LoginPage() {
         <div className="demo-btns">
           <button type="button" onClick={() => { setEmail('student@scholarone.demo'); setPassword('Student@123') }}>{t('Student')}</button>
           <button type="button" onClick={() => { setEmail('admin@scholarone.demo'); setPassword('Admin@1234') }}>{t('Admin')}</button>
-          <button type="button" onClick={() => { setEmail('developer@scholarone.demo'); setPassword('Dev@12345') }}>{t('Developer')}</button>
         </div>
       </div>
 

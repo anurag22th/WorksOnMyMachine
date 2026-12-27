@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import re
+from datetime import date
 from typing import Any, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -272,6 +273,11 @@ class NotificationCreateIn(BaseModel):
     is_published: bool = True
 
 
+class InstituteDeadlineIn(BaseModel):
+    deadline: date
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
 class ApplicationReviewIn(BaseModel):
     decision: str = Field(..., pattern="^(approved|changes_requested|rejected)$")
     comment: Optional[str] = Field(default=None, max_length=2000)
@@ -320,11 +326,6 @@ class AssistantQueryIn(BaseModel):
     attachments: list[AssistantAttachmentIn] = Field(default_factory=list, max_length=3)
 
 
-class ApiKeyCreateIn(BaseModel):
-    name: str = Field(..., min_length=2, max_length=140)
-    scopes: list[str] = ["scholarships:read", "eligibility:check"]
-
-
 class AdminUserUpdateIn(BaseModel):
     is_active: Optional[bool] = None
-    role: Optional[str] = Field(default=None, pattern="^(student|admin|developer)$")
+    role: Optional[str] = Field(default=None, pattern="^(student|admin)$")

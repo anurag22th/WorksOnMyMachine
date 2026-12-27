@@ -14,7 +14,7 @@ ScholarOne is an end-to-end EdTech / GovTech web application with a **React + Vi
 
 ### Authentication & Security
 - Student registration (public registration always enforces `student` role), login, logout (server-side session revocation), forgot password (6-digit OTP reset flow), password reset, change password.
-- Passwords hashed with `bcrypt`. Sessions and API keys hashed with SHA-256.
+- Passwords hashed with `bcrypt`. Session tokens hashed with SHA-256.
 - Rate limiting on auth endpoints, security response headers, role-based access control (RBAC) enforced on backend and frontend.
 
 ### Student Workspace
@@ -26,6 +26,7 @@ ScholarOne is an end-to-end EdTech / GovTech web application with a **React + Vi
 - **Application Readiness & Tracking**: Checklist + required docs + missing docs + scholarship-specific fields. **Continue to Official Portal** unlocks only when preparation steps are complete and opens the real official portal URL without faking submission. 10-status tracking clearly distinguishes `Submitted — Student Reported` from `Submitted — Officially Confirmed`.
 - **Notifications & Calendar**: Mark read, mark all read, delete, deep links, real deadline calendar, custom reminder CRUD, and RFC 5545 `.ics` export.
 - **AI Scholarship Assistant**: Grounded retrieval over stored scholarship records with source citations. Uses optional `GEMINI_API_KEY` (with sensitive fields withheld) and gracefully falls back to local grounded retrieval when no key is set.
+- **Voice**: Speak a question to the assistant or have its replies read aloud, using the browser's Web Speech API. Voice input needs a browser that supports it (such as Chrome or Edge), which may send the audio to its own speech service.
 - **Achievements**: Milestones calculated directly from database activity.
 
 ### Admin Panel (RBAC Protected)
@@ -33,13 +34,7 @@ ScholarOne is an end-to-end EdTech / GovTech web application with a **React + Vi
 - Full scholarship CRUD including **eligibility rules** and **required documents**, publish/unpublish/archive, verification status and date.
 - Student management (search, profile completion, account activation — private vault files and sensitive bank/disability fields withheld).
 - Platform notification publishing and portal integration status view.
-
-### Developer / Integration Portal
-- Overview with 3-tier transparency model (Working Internal APIs, Simulated Sandbox Integrations, Authorized Government Integrations).
-- Live FastAPI Swagger UI (`/docs`), ReDoc (`/redoc`), and OpenAPI schema (`/openapi.json`).
-- API key management (hashed with SHA-256, shown once, revocable).
-- Live API Playground.
-- Modular adapter contract (`backend/services/integrations.py`) with clearly labelled sandbox adapters for NSP and MahaDBT.
+- Institute deadlines: an admin can add an earlier cut-off for students of their institute, shown alongside the official deadline.
 
 ## Quick Start
 
@@ -74,7 +69,6 @@ python -m pytest backend/tests/test_api.py -v
 | --- | --- | --- |
 | Student | `student@scholarone.demo` | `Student@123` |
 | Admin | `admin@scholarone.demo` | `Admin@1234` |
-| Developer | `developer@scholarone.demo` | `Dev@12345` |
 
 ## Environment Variables
 Create a `.env` file in the project root if you want to customize settings (it is ignored by Git):
